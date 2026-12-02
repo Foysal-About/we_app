@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme.dart';
+import 'widgets/common.dart';
 import 'pages/splash_page.dart';
 
 void main() {
@@ -32,6 +33,7 @@ class MyApp extends StatelessWidget {
       scaffoldMessengerKey: messengerKey,
       navigatorObservers: [_ClearMessages()],
       theme: buildTheme(),
+      builder: (context, child) => AuroraBackground(child: child!),
       home: const SplashPage(),
     );
   }

@@ -18,8 +18,8 @@ const kBrown = Color(0xFF8E2A14); // add-to-cart
 const kInk = Color(0xFF292927); // primary text and icons
 const kMuted = Color(0xFF5F5F5A); // secondary text (contrast ≈ 6:1 on white)
 const kSubtle = Color(0xFF85857F); // captions, disabled
-const kBarGrey = Color(0xFFEBEBE6); // fields, chips, dividers
-const kPanel = Color(0xFFF9F6F3); // soft panel
+const kBarGrey = Color(0x293C3C43); // fields, chips, dividers (translucent)
+const kPanel = Color(0x80FFFFFF); // glass inset panel
 
 // --- Surface tints (per product family) ------------------------------------
 const kBeige = Color(0xFFFBF0E9);
@@ -94,13 +94,13 @@ ThemeData buildTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     // Soft panel behind pages made of cards; free-form pages set white.
-    scaffoldBackgroundColor: kPanel,
+    scaffoldBackgroundColor: Colors.transparent,
     textTheme: text,
     primaryTextTheme: text,
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: const AppBarTheme(
       systemOverlayStyle: SystemUiOverlayStyle.dark,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
     ),
     // iOS-style slide + swipe-back on every platform for one navigation feel.
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -126,7 +126,7 @@ ThemeData buildTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.lg)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.white.withValues(alpha: 0.85),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.xl)),
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyMedium,
@@ -139,10 +139,10 @@ ThemeData buildTheme() {
       labelStyle: typeStyle(12, weight: FontWeight.w600, color: kInk),
       padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: kBarGrey,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: Colors.white.withValues(alpha: 0.8),
       showDragHandle: true,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
       ),
     ),

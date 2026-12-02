@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show showCupertinoSheet;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -22,206 +23,216 @@ class ProductCard extends StatelessWidget {
       button: true,
       label: '${p.name}, ${money(p.price)} per ${p.unit}',
       child: GestureDetector(
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ProductDetailPage(product: p)),
+        // iOS-style sheet: slides up, page behind scales back, drag to close.
+        onTap: () => showCupertinoSheet<void>(
+          context: context,
+          scrollableBuilder: (_, controller) =>
+              ProductDetailPage(product: p, sheetController: controller),
         ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(Rd.lg),
-            boxShadow: Elev.card,
-          ),
-          padding: const EdgeInsets.all(Sp.x2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Container(
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: kPanel,
-                          borderRadius: BorderRadius.circular(Rd.md),
-                        ),
-                        // Every product fills the panel (see ProductImage.of).
-                        child: ProductImage.of(p),
-                      ),
-                    ),
-                    if (p.savingPercent != null)
-                      Positioned(
-                        left: Sp.x2,
-                        top: Sp.x2,
+        child: GlassPanel(
+          radius: Rd.lg,
+          blur: 20,
+          opacity: 0.55,
+          child: Padding(
+            padding: const EdgeInsets.all(Sp.x2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Sp.x2,
-                            vertical: 2,
-                          ),
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
-                            color: kAccent,
-                            borderRadius: BorderRadius.circular(Rd.pill),
+                            color: Colors.white.withValues(alpha: 0.55),
+                            borderRadius: BorderRadius.circular(Rd.md),
                           ),
-                          child: Text(
-                            '-${p.savingPercent}%',
-                            style: typeStyle(
-                              12,
-                              weight: FontWeight.w700,
-                              color: Colors.white,
+                          // Every product fills the panel (see ProductImage.of).
+                          child: ProductImage.of(p),
+                        ),
+                      ),
+                      if (p.savingPercent != null)
+                        Positioned(
+                          left: Sp.x2,
+                          top: Sp.x2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Sp.x2,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: kAccent,
+                              borderRadius: BorderRadius.circular(Rd.pill),
+                            ),
+                            child: Text(
+                              '-${p.savingPercent}%',
+                              style: typeStyle(
+                                12,
+                                weight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    if (p.demo)
-                      Positioned(
-                        left: Sp.x2,
-                        bottom: Sp.x2,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Sp.x2,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.9),
-                            borderRadius: BorderRadius.circular(Rd.pill),
-                          ),
-                          child: Text(
-                            'EST. PRICE',
-                            style: typeStyle(
-                              12,
-                              weight: FontWeight.w700,
-                              color: kMuted,
+                      if (p.demo)
+                        Positioned(
+                          left: Sp.x2,
+                          bottom: Sp.x2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Sp.x2,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.9),
+                              borderRadius: BorderRadius.circular(Rd.pill),
+                            ),
+                            child: Text(
+                              'EST. PRICE',
+                              style: typeStyle(
+                                12,
+                                weight: FontWeight.w700,
+                                color: kMuted,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    Positioned(
-                      right: Sp.x1,
-                      top: Sp.x1,
-                      child: ListenableBuilder(
-                        listenable: app,
-                        builder: (_, _) {
-                          final fav = app.isFavorite(p.id);
-                          return Semantics(
-                            button: true,
-                            label: fav
-                                ? 'Remove from favorites'
-                                : 'Add to favorites',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => app.toggleFavorite(p.id),
-                              // 44dp touch target around a 32dp visual.
-                              child: Padding(
-                                padding: const EdgeInsets.all(6),
-                                child: Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 180),
-                                    transitionBuilder: (c, a) =>
-                                        ScaleTransition(scale: a, child: c),
-                                    child: Icon(
-                                      fav
-                                          ? Icons.favorite_rounded
-                                          : Icons.favorite_border_rounded,
-                                      key: ValueKey(fav),
-                                      size: 18,
-                                      color: fav ? kFavorite : kMuted,
+                      Positioned(
+                        right: Sp.x1,
+                        top: Sp.x1,
+                        child: ListenableBuilder(
+                          listenable: app,
+                          builder: (_, _) {
+                            final fav = app.isFavorite(p.id);
+                            return Semantics(
+                              button: true,
+                              label: fav
+                                  ? 'Remove from favorites'
+                                  : 'Add to favorites',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () => app.toggleFavorite(p.id),
+                                // 44dp touch target around a 32dp visual.
+                                child: Padding(
+                                  padding: const EdgeInsets.all(6),
+                                  child: Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      transitionBuilder: (c, a) =>
+                                          ScaleTransition(scale: a, child: c),
+                                      child: Icon(
+                                        fav
+                                            ? Icons.favorite_rounded
+                                            : Icons.favorite_border_rounded,
+                                        key: ValueKey(fav),
+                                        size: 18,
+                                        color: fav ? kFavorite : kMuted,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(Sp.x1, Sp.x2, Sp.x1, Sp.x1),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      p.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: typeStyle(
-                        14,
-                        weight: FontWeight.w700,
-                        color: kInk,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Sp.x1,
+                    Sp.x2,
+                    Sp.x1,
+                    Sp.x1,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: typeStyle(
+                          14,
+                          weight: FontWeight.w700,
+                          color: kInk,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: Sp.x1),
-                    Row(
-                      children: [
-                        SvgPicture.asset('assets/icons/rating.svg'),
-                        const Spacer(),
-                        Container(
-                          width: 6,
-                          height: 6,
-                          decoration: const BoxDecoration(
-                            color: kGreen,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: Sp.x1),
-                        Text(
-                          'In stock',
-                          style: typeStyle(
-                            12,
-                            weight: FontWeight.w500,
-                            color: kGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: Sp.x2),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
+                      const SizedBox(height: Sp.x1),
+                      Row(
                         children: [
-                          Text(
-                            money(p.price).replaceAll('.00', ''),
-                            style: typeStyle(
-                              18,
-                              weight: FontWeight.w800,
-                              color: priceColor,
+                          SvgPicture.asset('assets/icons/rating.svg'),
+                          const Spacer(),
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: kGreen,
+                              shape: BoxShape.circle,
                             ),
                           ),
+                          const SizedBox(width: Sp.x1),
                           Text(
-                            ' /${p.unit}',
+                            'In stock',
                             style: typeStyle(
                               12,
                               weight: FontWeight.w500,
-                              color: kMuted,
+                              color: kGreen,
                             ),
                           ),
-                          if (onSale) ...[
-                            const SizedBox(width: Sp.x2),
-                            Text(
-                              '$kTaka${p.oldPrice!.toStringAsFixed(0)}',
-                              style: typeStyle(12, color: kSubtle).copyWith(
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          ],
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: Sp.x2),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              money(p.price).replaceAll('.00', ''),
+                              style: typeStyle(
+                                18,
+                                weight: FontWeight.w800,
+                                color: priceColor,
+                              ),
+                            ),
+                            Text(
+                              ' /${p.unit}',
+                              style: typeStyle(
+                                12,
+                                weight: FontWeight.w500,
+                                color: kMuted,
+                              ),
+                            ),
+                            if (onSale) ...[
+                              const SizedBox(width: Sp.x2),
+                              Text(
+                                '$kTaka${p.oldPrice!.toStringAsFixed(0)}',
+                                style: typeStyle(12, color: kSubtle).copyWith(
+                                  decoration: TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

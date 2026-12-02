@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -21,17 +20,37 @@ class _HomePageState extends State<HomePage> {
   int _brand = 0;
   final _scroll = ScrollController();
   final _offset = ValueNotifier<double>(0);
-  Timer? _adTimer;
-  int _ad = 0;
-  bool _adOpen = true;
+  final _query = TextEditingController();
+  final _focus = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() => _offset.value = _scroll.offset);
-    _adTimer = Timer.periodic(const Duration(seconds: 6), (_) {
-      if (mounted && _adOpen) setState(() => _ad = (_ad + 1) % 3);
-    });
+    _query.addListener(() => setState(() {}));
+    _focus.addListener(_onFocus);
+    searchRequest.addListener(_focusSearch);
+  }
+
+  void _onFocus() {
+    searchFocused.value = _focus.hasFocus;
+    setState(() {});
+  }
+
+  void _cancelSearch() {
+    _query.clear();
+    _focus.unfocus();
+  }
+
+  void _focusSearch() {
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    _focus.requestFocus();
   }
 
   @override
@@ -42,7 +61,10 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _adTimer?.cancel();
+    searchRequest.removeListener(_focusSearch);
+    searchFocused.value = false;
+    _query.dispose();
+    _focus.dispose();
     _scroll.dispose();
     _offset.dispose();
     super.dispose();
@@ -51,161 +73,157 @@ class _HomePageState extends State<HomePage> {
   List<Product> _items(Brand brand) =>
       products.where((p) => p.brandId == brand.id).toList();
 
-  List<_Promo> _promos(BuildContext context) => [
-    _Promo(
-      title: 'Extra 10% off',
-      body: 'Code WELCOME10 on your first order',
-      icon: Icons.local_offer_rounded,
-      colors: const [kAccent, kAccentLight],
-      onTap: () {
-        app.applyPromo('WELCOME10');
-        toast(context, 'WELCOME10 added — see it in your cart');
-      },
-    ),
-    _Promo(
-      title: 'Strong foundations',
-      body: 'Tiger Cement OPC & PPC, ready to order',
-      icon: Icons.foundation_rounded,
-      colors: const [kBrandGreen, kGreenLight],
-      onTap: () => setState(() => _brand = 0),
-    ),
-    _Promo(
-      title: 'Free delivery',
-      body: 'Delivery is ৳0 on every order',
-      icon: Icons.local_shipping_rounded,
-      colors: const [kDarkGreen, kDarkGreenLight],
-      onTap: () => shellIndex.value = 2,
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final brand = brands[_brand];
     final items = _items(brand);
-    final tint = items.isEmpty ? kBeige : items.first.tint;
+    const tint = Colors.transparent;
+    final q = _query.text.trim().toLowerCase();
+    final searching = _focus.hasFocus || q.isNotEmpty;
+    final results = q.isEmpty
+        ? const <Product>[]
+        : products.where((p) {
+            final b = brands.firstWhere((b) => b.id == p.brandId).title;
+            return p.name.toLowerCase().contains(q) ||
+                b.toLowerCase().contains(q);
+          }).toList();
 
     final scrollView = CustomScrollView(
       controller: _scroll,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
         SliverToBoxAdapter(
-          child: _Header(onSearch: () => shellIndex.value = 1),
-        ),
-        SliverToBoxAdapter(
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            decoration: BoxDecoration(
-              color: tint,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(Rd.xxl),
-              ),
-            ),
-            padding: const EdgeInsets.only(top: Sp.x6, bottom: Sp.x2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(left: Sp.page),
-                  child: Text('Choose brand', style: _label),
-                ),
-                const SizedBox(height: Sp.x3),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Sp.page),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < brands.length; i++) ...[
-                        if (i > 0) const SizedBox(width: Sp.x3),
-                        Expanded(
-                          child: _BrandTile(
-                            brand: brands[i],
-                            selected: i == _brand,
-                            onTap: () => setState(() => _brand = i),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: Sp.x6),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: Sp.page),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Expanded(child: Text(brand.title, style: _label)),
-                      Text(
-                        '${items.length} ${items.length == 1 ? 'product' : 'products'}',
-                        style: dm(12, color: kMuted),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          child: _Header(
+            controller: _query,
+            focus: _focus,
+            searching: searching,
+            onCancel: _cancelSearch,
           ),
         ),
-        if (items.isEmpty)
+        if (searching && q.isEmpty)
           SliverToBoxAdapter(
-            child: Container(
-              color: tint,
-              height: 240,
-              child: const EmptyState(
-                icon: Icons.inventory_2_outlined,
-                message: 'No products from this brand yet.',
+            child: _Suggestions(
+              onPick: (v) => _query.value = TextEditingValue(
+                text: v,
+                selection: TextSelection.collapsed(offset: v.length),
               ),
             ),
           )
-        else
-          DecoratedSliver(
-            decoration: BoxDecoration(color: tint),
-            sliver: SliverPadding(
-              padding: const EdgeInsets.only(top: Sp.x3),
-              sliver: ProductGrid(items: items),
+        else if (q.isNotEmpty) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Sp.page,
+                Sp.x4,
+                Sp.page,
+                Sp.x3,
+              ),
+              child: Text(
+                '${results.length} ${results.length == 1 ? 'result' : 'results'}',
+                style: dm(13, color: kMuted),
+              ),
             ),
           ),
+          if (results.isEmpty)
+            const SliverToBoxAdapter(
+              child: SizedBox(
+                height: 240,
+                child: EmptyState(
+                  icon: Icons.search_off,
+                  message: 'No products match your search.',
+                ),
+              ),
+            )
+          else
+            ProductGrid(items: results),
+        ] else ...[
+          SliverToBoxAdapter(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(Rd.xxl),
+                ),
+              ),
+              padding: const EdgeInsets.only(top: Sp.x6, bottom: Sp.x2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: Sp.page),
+                    child: Text('Choose brand', style: _label),
+                  ),
+                  const SizedBox(height: Sp.x3),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.page),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < brands.length; i++) ...[
+                          if (i > 0) const SizedBox(width: Sp.x3),
+                          Expanded(
+                            child: _BrandTile(
+                              brand: brands[i],
+                              selected: i == _brand,
+                              onTap: () => setState(() => _brand = i),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: Sp.x6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.page),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Expanded(child: Text(brand.title, style: _label)),
+                        Text(
+                          '${items.length} ${items.length == 1 ? 'product' : 'products'}',
+                          style: dm(12, color: kMuted),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (items.isEmpty)
+            SliverToBoxAdapter(
+              child: Container(
+                color: tint,
+                height: 240,
+                child: const EmptyState(
+                  icon: Icons.inventory_2_outlined,
+                  message: 'No products from this brand yet.',
+                ),
+              ),
+            )
+          else
+            DecoratedSliver(
+              decoration: BoxDecoration(color: tint),
+              sliver: SliverPadding(
+                padding: const EdgeInsets.only(top: Sp.x3),
+                sliver: ProductGrid(items: items),
+              ),
+            ),
+        ],
         // Room for the floating tab bar.
         SliverFillRemaining(
           hasScrollBody: false,
           child: Container(
             color: tint,
-            // Tab bar + the sticky ad above it.
-            constraints: BoxConstraints(minHeight: _adOpen ? 220 : 130),
+            constraints: const BoxConstraints(minHeight: 130),
           ),
         ),
       ],
     );
-    final inset = MediaQuery.paddingOf(context).bottom;
-    // Height of the floating glass tab bar this page sits above.
-    final navHeight = 64 + (inset < 12 ? 12.0 : inset);
-    final promos = _promos(context);
     return Stack(
       children: [
         scrollView,
-        if (_adOpen)
-          Positioned(
-            left: Sp.x4,
-            right: Sp.x4,
-            bottom: navHeight + Sp.x2,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 350),
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween(
-                    begin: const Offset(0, 0.25),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: _StickyAd(
-                key: ValueKey(_ad),
-                promo: promos[_ad],
-                onClose: () => setState(() => _adOpen = false),
-              ),
-            ),
-          ),
         Positioned(
           top: 0,
           left: 0,
@@ -214,7 +232,7 @@ class _HomePageState extends State<HomePage> {
             valueListenable: _offset,
             builder: (_, y, child) {
               // Fades in once the big header's search field has scrolled off.
-              final t = ((y - 110) / 60).clamp(0.0, 1.0);
+              final t = ((y - 80) / 60).clamp(0.0, 1.0);
               return IgnorePointer(
                 ignoring: t == 0,
                 child: Opacity(
@@ -226,7 +244,10 @@ class _HomePageState extends State<HomePage> {
                 ),
               );
             },
-            child: _StickyBar(onSearch: () => shellIndex.value = 1),
+            child: _StickyBar(
+              onSearch: () => searchRequest.value++,
+              query: _query.text,
+            ),
           ),
         ),
       ],
@@ -235,123 +256,6 @@ class _HomePageState extends State<HomePage> {
 }
 
 TextStyle get _label => urbanist(18, weight: FontWeight.w800, color: kInk);
-
-class _Promo {
-  const _Promo({
-    required this.title,
-    required this.body,
-    required this.icon,
-    required this.colors,
-    required this.onTap,
-  });
-  final String title;
-  final String body;
-  final IconData icon;
-  final List<Color> colors;
-  final VoidCallback onTap;
-}
-
-/// Compact ad pinned above the tab bar. Rotates through the offers and can be
-/// dismissed for the session.
-class _StickyAd extends StatelessWidget {
-  const _StickyAd({super.key, required this.promo, required this.onClose});
-  final _Promo promo;
-  final VoidCallback onClose;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: '${promo.title}. ${promo.body}',
-      child: GestureDetector(
-        onTap: promo.onTap,
-        child: Container(
-          height: 72,
-          padding: const EdgeInsets.fromLTRB(Sp.x3, Sp.x2, Sp.x1, Sp.x2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(Rd.xl),
-            gradient: LinearGradient(
-              colors: promo.colors,
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: promo.colors.first.withValues(alpha: 0.4),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.22),
-                ),
-                child: Icon(promo.icon, size: 24, color: Colors.white),
-              ),
-              const SizedBox(width: Sp.x3),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      promo.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: urbanist(
-                        18,
-                        weight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      promo.body,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: dm(
-                        12,
-                        color: Colors.white.withValues(alpha: 0.95),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                width: 36,
-                height: 36,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
-                  size: 20,
-                  color: promo.colors.first,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Dismiss',
-                onPressed: onClose,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  Icons.close_rounded,
-                  size: 20,
-                  color: Colors.white.withValues(alpha: 0.85),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// Time-of-day greeting for the Home header.
 String greetingFor([DateTime? now]) {
@@ -362,84 +266,228 @@ String greetingFor([DateTime? now]) {
   return 'Good night';
 }
 
+/// Popular-search chips shown the moment the search field is focused.
+class _Suggestions extends StatelessWidget {
+  const _Suggestions({required this.onPick});
+  final ValueChanged<String> onPick;
+
+  static const _popular = ['Cement', 'OPC', 'PPC', 'Brick', 'Hollow', 'Paver'];
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 320),
+      curve: Curves.easeOutCubic,
+      builder: (_, t, child) => Opacity(
+        opacity: t,
+        child: Transform.translate(
+          offset: Offset(0, 16 * (1 - t)),
+          child: child,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(Sp.page, Sp.x5, Sp.page, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Popular searches', style: _label),
+            const SizedBox(height: Sp.x3),
+            Wrap(
+              spacing: Sp.x2,
+              runSpacing: Sp.x2,
+              children: [
+                for (final v in _popular)
+                  Tappable(
+                    onTap: () => onPick(v),
+                    child: GlassBox(
+                      radius: Rd.pill,
+                      opacity: 0.5,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Sp.x4,
+                        vertical: Sp.x2,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.trending_up_rounded,
+                            size: 16,
+                            color: kBrandGreen,
+                          ),
+                          const SizedBox(width: Sp.x2),
+                          Text(v, style: dm(14, color: kInk)),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Header extends StatelessWidget {
-  const _Header({required this.onSearch});
-  final VoidCallback onSearch;
+  const _Header({
+    required this.controller,
+    required this.focus,
+    required this.searching,
+    required this.onCancel,
+  });
+  final TextEditingController controller;
+  final FocusNode focus;
+  final bool searching;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    const fast = Duration(milliseconds: 280);
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
-        final signedIn = app.name.isNotEmpty;
-        final name = signedIn ? app.name : 'Guest';
+        final name = app.name.isNotEmpty ? app.name : 'Guest';
         return Padding(
-          padding: EdgeInsets.fromLTRB(Sp.page, top + Sp.x3, Sp.page, Sp.x5),
+          padding: EdgeInsets.fromLTRB(Sp.page, top + Sp.x2, Sp.page, Sp.x4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Brand on the left, actions on the right.
+              // Greeting row folds away while searching.
+              AnimatedSize(
+                duration: fast,
+                curve: Curves.easeOutCubic,
+                alignment: Alignment.topCenter,
+                child: searching
+                    ? const SizedBox(width: double.infinity)
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: Sp.x4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    greetingFor(),
+                                    style: dm(13, color: kMuted),
+                                  ),
+                                  Text(
+                                    name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: urbanist(
+                                      22,
+                                      weight: FontWeight.w700,
+                                      color: kInk,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const _BellButton(),
+                          ],
+                        ),
+                      ),
+              ),
+              // Search field + iOS-style Cancel that slides in.
               Row(
                 children: [
-                  const WeLogo(width: 56),
-                  const Spacer(),
-                  const _BellButton(),
-                  const SizedBox(width: Sp.x2),
-                  Semantics(
-                    button: true,
-                    label: 'Open profile',
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => shellIndex.value = 4,
-                      child: CircleAvatar(
-                        radius: Sp.control / 2,
-                        backgroundColor: kBeige,
-                        child: Text(
-                          name[0].toUpperCase(),
-                          style: urbanist(
-                            18,
-                            weight: FontWeight.w800,
-                            color: kBrandGreen,
-                          ),
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: fast,
+                      curve: Curves.easeOutCubic,
+                      height: 44,
+                      padding: const EdgeInsets.only(left: Sp.x4, right: Sp.x1),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(
+                          alpha: searching ? 0.8 : 0.5,
                         ),
+                        border: Border.all(
+                          color: searching
+                              ? kBrandGreen
+                              : Colors.white.withValues(alpha: 0.9),
+                          width: searching ? 1.6 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(Rd.pill),
+                        boxShadow: searching
+                            ? [
+                                BoxShadow(
+                                  color: kBrandGreen.withValues(alpha: 0.18),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        children: [
+                          SvgPicture.asset(
+                            'assets/icons/search_field.svg',
+                            colorFilter: searching
+                                ? const ColorFilter.mode(
+                                    kBrandGreen,
+                                    BlendMode.srcIn,
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: Sp.x3),
+                          Expanded(
+                            child: TextField(
+                              controller: controller,
+                              focusNode: focus,
+                              textInputAction: TextInputAction.search,
+                              cursorColor: kBrandGreen,
+                              style: dm(14, color: kInk),
+                              decoration: InputDecoration.collapsed(
+                                hintText: 'Search cement, bricks…',
+                                hintStyle: dm(14, color: kMuted),
+                              ),
+                            ),
+                          ),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 160),
+                            transitionBuilder: (c, a) =>
+                                ScaleTransition(scale: a, child: c),
+                            child: controller.text.isEmpty
+                                ? const SizedBox(key: ValueKey('e'), width: 8)
+                                : IconButton(
+                                    key: const ValueKey('c'),
+                                    tooltip: 'Clear',
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: controller.clear,
+                                    icon: const Icon(
+                                      Icons.cancel,
+                                      size: 18,
+                                      color: kSubtle,
+                                    ),
+                                  ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
+                  AnimatedSize(
+                    duration: fast,
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.centerLeft,
+                    child: searching
+                        ? TextButton(
+                            onPressed: onCancel,
+                            child: Text(
+                              'Cancel',
+                              style: dm(
+                                15,
+                                weight: FontWeight.w600,
+                                color: kBrandGreen,
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
-              ),
-              const SizedBox(height: Sp.x5),
-              // Large greeting.
-              Text(greetingFor(), style: dm(14, color: kMuted)),
-              const SizedBox(height: Sp.x1),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: urbanist(26, weight: FontWeight.w800, color: kInk),
-              ),
-              const SizedBox(height: Sp.x4),
-              // Search.
-              Tappable(
-                onTap: onSearch,
-                child: Container(
-                  height: Sp.control,
-                  padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
-                  decoration: BoxDecoration(
-                    color: kBarGrey,
-                    borderRadius: BorderRadius.circular(Rd.lg),
-                  ),
-                  child: Row(
-                    children: [
-                      SvgPicture.asset('assets/icons/search_field.svg'),
-                      const SizedBox(width: Sp.x3),
-                      Text(
-                        'Search cement, bricks…',
-                        style: dm(14, color: kMuted),
-                      ),
-                    ],
-                  ),
-                ),
               ),
             ],
           ),
@@ -470,32 +518,24 @@ class _BellButton extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => const NotificationsPage()),
               );
             },
-            child: Container(
-              width: Sp.control,
-              height: Sp.control,
-              decoration: const BoxDecoration(
-                color: kBarGrey,
-                shape: BoxShape.circle,
-              ),
+            child: GlassCircle(
+              size: 40,
               child: Stack(
+                clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  const Icon(
-                    Icons.notifications_none_rounded,
-                    size: 24,
-                    color: kInk,
-                  ),
+                  const Icon(CupertinoIcons.bell, size: 21, color: kInk),
                   if (unread)
                     Positioned(
-                      right: 12,
-                      top: 11,
+                      right: -1,
+                      top: 0,
                       child: Container(
                         width: 10,
                         height: 10,
                         decoration: BoxDecoration(
                           color: kFavorite,
                           shape: BoxShape.circle,
-                          border: Border.all(color: kBarGrey, width: 1.5),
+                          border: Border.all(color: Colors.white, width: 1.5),
                         ),
                       ),
                     ),
@@ -509,49 +549,55 @@ class _BellButton extends StatelessWidget {
   }
 }
 
-/// Compact frosted-glass bar pinned to the top of Home once you scroll:
-/// logo, a search pill and the bell.
+/// Floating glass search pill + bell, pinned to the top of Home once you
+/// scroll. No full-width bar: content shows around the capsule.
 class _StickyBar extends StatelessWidget {
-  const _StickyBar({required this.onSearch});
+  const _StickyBar({required this.onSearch, required this.query});
   final VoidCallback onSearch;
+  final String query;
 
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
-    return GlassBar(
-      padding: EdgeInsets.fromLTRB(Sp.page, top + Sp.x2, Sp.page, Sp.x2),
+    return Padding(
+      padding: EdgeInsets.fromLTRB(Sp.page, top + Sp.x2, Sp.page, 0),
       child: Row(
         children: [
-          const WeLogo(width: 44),
-          const SizedBox(width: Sp.x3),
           Expanded(
             child: Tappable(
               onTap: onSearch,
-              child: Container(
-                height: Sp.control,
-                padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.06),
-                  borderRadius: BorderRadius.circular(Rd.pill),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search_rounded, size: 20, color: kMuted),
-                    const SizedBox(width: Sp.x2),
-                    Expanded(
-                      child: Text(
-                        'Search cement, bricks…',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: dm(14, color: kMuted),
-                      ),
+              child: SizedBox(
+                height: 40,
+                child: GlassPanel(
+                  radius: Rd.pill,
+                  blur: 24,
+                  opacity: 0.6,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.search_rounded,
+                          size: 20,
+                          color: kBrandGreen,
+                        ),
+                        const SizedBox(width: Sp.x2),
+                        Expanded(
+                          child: Text(
+                            query.isEmpty ? 'Search cement, bricks…' : query,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: dm(14, color: kMuted),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: Sp.x3),
+          const SizedBox(width: Sp.x2),
           const _BellButton(),
         ],
       ),
@@ -608,11 +654,11 @@ class _BrandTile extends StatelessWidget {
         height: 72,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(Rd.md),
+          color: Colors.white.withValues(alpha: selected ? 0.95 : 0.6),
+          borderRadius: BorderRadius.circular(Rd.lg),
           border: Border.all(
-            color: selected ? kAccent : Colors.transparent,
-            width: 2,
+            color: selected ? kBrandGreen : Colors.white,
+            width: selected ? 2 : 1.2,
           ),
           boxShadow: selected ? Elev.card : null,
         ),

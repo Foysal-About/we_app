@@ -23,19 +23,15 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Column(
         children: [
           const PageHeader(showLogo: true),
           Expanded(
-            child: Container(
+            child: GlassBox(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(Sp.x4, Sp.x2, Sp.x4, Sp.x6),
               padding: const EdgeInsets.all(Sp.x6),
-              decoration: BoxDecoration(
-                color: kBarGrey,
-                borderRadius: BorderRadius.circular(Rd.xxl),
-              ),
+              radius: Rd.xxl,
               child: SingleChildScrollView(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),

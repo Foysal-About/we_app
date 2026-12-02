@@ -170,16 +170,8 @@ class _ProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = app.name.isEmpty ? 'Guest' : app.name;
-    return Container(
+    return GlassBox(
       padding: const EdgeInsets.all(Sp.x5),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(Rd.xl),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [kBeige, kSoftPeach],
-        ),
-      ),
       child: Column(
         children: [
           Row(

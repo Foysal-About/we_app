@@ -209,7 +209,7 @@ class _Empty extends StatelessWidget {
               width: 120,
               height: 120,
               decoration: const BoxDecoration(
-                color: kBeige,
+                color: kPanel,
                 shape: BoxShape.circle,
               ),
               child: const Icon(

@@ -49,7 +49,6 @@ class _AuthPageState extends State<AuthPage> {
     final top = MediaQuery.paddingOf(context).top;
     final heroHeight = top + 270;
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         child: Stack(
@@ -90,7 +89,6 @@ class _AuthPageState extends State<AuthPage> {
         PillTabs(
           labels: const ['Log In', 'Sign Up'],
           index: _tab,
-          background: kPanel,
           onChanged: (i) => setState(() => _tab = i),
         ),
         const SizedBox(height: Sp.x6),
@@ -160,7 +158,7 @@ class _AuthPageState extends State<AuthPage> {
             padding: const EdgeInsets.only(top: Sp.x1),
             child: Row(
               children: [
-                Flexible(
+                Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(Rd.sm),
                     onTap: () => setState(() => _remember = !_remember),
@@ -193,7 +191,6 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                   ),
                 ),
-                const Spacer(),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -232,7 +229,7 @@ class _AuthPageState extends State<AuthPage> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: Sp.x3),
               child: Text(
-                'or continue with',
+                'or',
                 style: dm(11, weight: FontWeight.w500, color: kSubtle),
               ),
             ),
@@ -247,20 +244,6 @@ class _AuthPageState extends State<AuthPage> {
               glyph: 'G',
               color: const Color(0xFFDB4437),
               onTap: () => _social('Google'),
-            ),
-            const SizedBox(width: Sp.x3),
-            _Social(
-              label: 'Facebook',
-              glyph: 'f',
-              color: kFacebook,
-              onTap: () => _social('Facebook'),
-            ),
-            const SizedBox(width: Sp.x3),
-            _Social(
-              label: 'X',
-              glyph: 'X',
-              color: kInk,
-              onTap: () => _social('X'),
             ),
           ],
         ),
@@ -300,74 +283,40 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [kBeige, kSoftPeach],
+    return Stack(
+      children: [
+        Positioned(
+          left: Sp.page,
+          top: top + Sp.x4,
+          child: const WeLogo(width: 76),
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(Rd.xxl)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          // Soft backdrop circle and the hero product.
-          Positioned(
-            right: -40,
-            top: top + 24,
-            child: Container(
-              width: 220,
-              height: 220,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.55),
-              ),
+        Positioned(
+          left: Sp.page,
+          bottom: 64,
+          right: Sp.page,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Column(
+              key: ValueKey(isLogin),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isLogin ? 'Welcome back' : 'Join WE today',
+                  style: urbanist(24, weight: FontWeight.w800, color: kInk),
+                ),
+                const SizedBox(height: Sp.x1),
+                Text(
+                  isLogin
+                      ? 'Log in to order cement and bricks.'
+                      : 'Create an account in a minute.',
+                  style: dm(12, color: kMuted),
+                ),
+              ],
             ),
           ),
-          Positioned(
-            right: 4,
-            top: top + 20,
-            child: Image.asset(
-              'assets/images/product_opc.png',
-              width: 190,
-              height: 190,
-              fit: BoxFit.contain,
-            ),
-          ),
-          Positioned(
-            left: Sp.page,
-            top: top + Sp.x4,
-            child: const WeLogo(width: 76),
-          ),
-          Positioned(
-            left: Sp.page,
-            bottom: 64,
-            right: 150,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: Column(
-                key: ValueKey(isLogin),
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isLogin ? 'Welcome back' : 'Join WE today',
-                    style: urbanist(24, weight: FontWeight.w800, color: kInk),
-                  ),
-                  const SizedBox(height: Sp.x1),
-                  Text(
-                    isLogin
-                        ? 'Log in to order cement and bricks.'
-                        : 'Create an account in a minute.',
-                    style: dm(12, color: kMuted),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -378,16 +327,13 @@ class _FormCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(Sp.x5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Rd.xl),
-        boxShadow: Elev.raised,
-        border: Border.all(color: kBarGrey),
+      child: GlassPanel(
+        radius: Rd.xxl,
+        opacity: 0.5,
+        child: Padding(padding: const EdgeInsets.all(Sp.x5), child: child),
       ),
-      child: child,
     );
   }
 }
@@ -439,7 +385,7 @@ class _Field extends StatelessWidget {
             hintText: hint,
             hintStyle: dm(14, color: kSubtle),
             filled: true,
-            fillColor: kPanel,
+            fillColor: Colors.white.withValues(alpha: 0.55),
             isDense: true,
             constraints: const BoxConstraints(minHeight: Sp.control),
             contentPadding: const EdgeInsets.symmetric(
@@ -451,11 +397,15 @@ class _Field extends StatelessWidget {
             suffixIcon: suffix,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Rd.lg),
-              borderSide: const BorderSide(color: kBarGrey),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Rd.lg),
-              borderSide: const BorderSide(color: kBarGrey),
+              borderSide: BorderSide(
+                color: Colors.white.withValues(alpha: 0.9),
+              ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Rd.lg),
@@ -492,13 +442,23 @@ class _Social extends StatelessWidget {
             height: Sp.control,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: Colors.white.withValues(alpha: 0.55),
               borderRadius: BorderRadius.circular(Rd.lg),
-              border: Border.all(color: kBarGrey, width: 1.4),
+              border: Border.all(color: Colors.white, width: 1.2),
             ),
-            child: Text(
-              glyph,
-              style: dm(20, weight: FontWeight.w800, color: color),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  glyph,
+                  style: dm(20, weight: FontWeight.w800, color: color),
+                ),
+                const SizedBox(width: Sp.x3),
+                Text(
+                  'Continue with $label',
+                  style: dm(15, weight: FontWeight.w600, color: kInk),
+                ),
+              ],
             ),
           ),
         ),

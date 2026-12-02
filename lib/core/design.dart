@@ -3,8 +3,8 @@
 ///
 /// Principles (from the research behind this file):
 ///  * 4pt base unit; layout uses 8pt steps.
-///  * One typeface (Plus Jakarta Sans) in a small, role-based type scale
-///    (12 / 14 / 16 / 18 / 22 / 26 / 34 with matching line heights).
+///  * One typeface (Nunito) in a small, role-based type scale
+///    (Apple HIG: 11 / 12 / 13 / 15 / 17 / 20 / 22 / 28 / 34).
 ///  * A short radius scale so every surface family looks related.
 ///  * Controls are 48dp tall (comfortable touch target).
 library;
@@ -53,7 +53,21 @@ abstract final class Elev {
   ];
 }
 
-const String kFontFamilyName = 'Plus Jakarta Sans';
+/// Nunito: rounded terminals like SF Pro Rounded, which is Apple-licensed and
+/// cannot be bundled (Flutter also cannot reach the iOS rounded system font).
+TextStyle _font({
+  required double fontSize,
+  required double height,
+  required double letterSpacing,
+  required FontWeight fontWeight,
+  required Color color,
+}) => GoogleFonts.nunito(
+  fontSize: fontSize,
+  height: height,
+  letterSpacing: letterSpacing,
+  fontWeight: fontWeight,
+  color: color,
+);
 
 /// Type scale: every text in the app resolves to one of these sizes.
 /// (size, line-height px, tracking)
@@ -64,25 +78,38 @@ class _Step {
   final double tracking;
 }
 
-const _caption = _Step(12, 16, 0.1);
-const _small = _Step(14, 20, 0.1);
-const _body = _Step(16, 24, 0);
-const _bodyL = _Step(18, 26, 0);
-const _title = _Step(22, 30, -0.2);
-const _headline = _Step(26, 34, -0.3);
-const _display = _Step(34, 42, -0.5);
+// Apple HIG iOS type scale (pt / line height).
+const _caption2 = _Step(11, 13, 0.1);
+const _caption = _Step(12, 16, 0);
+const _footnote = _Step(13, 18, -0.1);
+const _subhead = _Step(15, 20, -0.2);
+const _body = _Step(17, 22, -0.4);
+const _title3 = _Step(20, 25, -0.4);
+const _title2 = _Step(22, 28, -0.3);
+const _title1 = _Step(28, 34, 0.3);
+const _largeTitle = _Step(34, 41, 0.4);
 
-/// Call sites were written against the old (smaller) scale, so each requested
-/// size is mapped up to the right step of this one.
+/// Call sites were written against an older scale; each requested size is
+/// snapped to the nearest HIG step so screens can never drift off-scale.
 _Step _snap(double size) {
-  if (size <= 11.5) return _caption; // 9–11  -> 12
-  if (size < 13.5) return _small; //     12–13 -> 14
-  if (size <= 15.5) return _body; //     14–15 -> 16
-  if (size <= 19.5) return _bodyL; //    16–19 -> 18
-  if (size <= 22.5) return _title; //    20–22 -> 22
-  if (size <= 27.5) return _headline; // 23–27 -> 26
-  return _display; //                    28+   -> 34
+  if (size <= 10.5) return _caption2; //  8–10  -> 11
+  if (size <= 11.5) return _caption; //   11    -> 12
+  if (size < 13.5) return _footnote; //   12–13 -> 13
+  if (size <= 15.5) return _subhead; //   14–15 -> 15
+  if (size <= 19.5) return _body; //     16–19 -> 17
+  if (size <= 22.5) return _title3; //    20–22 -> 20
+  if (size <= 27.5) return _title2; //    23–27 -> 22
+  if (size <= 31.5) return _title1; //    28–31 -> 28
+  return _largeTitle; //                  32+   -> 34
 }
+
+/// One step lighter than requested: SF Pro Rounded reads heavier than the
+/// font this app was first written for.
+FontWeight _lighter(FontWeight w) => switch (w.value) {
+  >= 800 => FontWeight.w700,
+  700 => FontWeight.w600,
+  _ => w,
+};
 
 /// Builds a text style on the type scale. Any requested size is snapped to
 /// the nearest step so screens can never drift off-scale.
@@ -92,18 +119,18 @@ TextStyle typeStyle(
   Color color = Colors.black,
 }) {
   final s = _snap(size);
-  return GoogleFonts.plusJakartaSans(
+  return _font(
     fontSize: s.size,
     height: s.line / s.size,
     letterSpacing: s.tracking,
-    fontWeight: weight,
+    fontWeight: _lighter(weight),
     color: color,
   );
 }
 
 /// Material text theme built from the same scale.
 TextTheme buildTextTheme(Color ink) {
-  TextStyle t(_Step s, FontWeight w) => GoogleFonts.plusJakartaSans(
+  TextStyle t(_Step s, FontWeight w) => _font(
     fontSize: s.size,
     height: s.line / s.size,
     letterSpacing: s.tracking,
@@ -111,20 +138,20 @@ TextTheme buildTextTheme(Color ink) {
     color: ink,
   );
   return TextTheme(
-    displayLarge: t(_display, FontWeight.w800),
-    displayMedium: t(_display, FontWeight.w800),
-    displaySmall: t(_headline, FontWeight.w700),
-    headlineLarge: t(_headline, FontWeight.w700),
-    headlineMedium: t(_headline, FontWeight.w700),
-    headlineSmall: t(_title, FontWeight.w700),
-    titleLarge: t(_title, FontWeight.w700),
-    titleMedium: t(_bodyL, FontWeight.w700),
-    titleSmall: t(_body, FontWeight.w700),
+    displayLarge: t(_largeTitle, FontWeight.w700),
+    displayMedium: t(_largeTitle, FontWeight.w700),
+    displaySmall: t(_title1, FontWeight.w700),
+    headlineLarge: t(_title1, FontWeight.w700),
+    headlineMedium: t(_title2, FontWeight.w600),
+    headlineSmall: t(_title3, FontWeight.w600),
+    titleLarge: t(_title2, FontWeight.w600),
+    titleMedium: t(_body, FontWeight.w600),
+    titleSmall: t(_subhead, FontWeight.w600),
     bodyLarge: t(_body, FontWeight.w400),
-    bodyMedium: t(_body, FontWeight.w400),
-    bodySmall: t(_small, FontWeight.w400),
-    labelLarge: t(_body, FontWeight.w600),
-    labelMedium: t(_small, FontWeight.w600),
-    labelSmall: t(_caption, FontWeight.w600),
+    bodyMedium: t(_subhead, FontWeight.w400),
+    bodySmall: t(_footnote, FontWeight.w400),
+    labelLarge: t(_subhead, FontWeight.w600),
+    labelMedium: t(_footnote, FontWeight.w500),
+    labelSmall: t(_caption, FontWeight.w500),
   );
 }

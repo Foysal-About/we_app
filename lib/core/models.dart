@@ -38,6 +38,7 @@ class Product {
     this.categoryOverride,
     this.demo = false,
     this.photo = false,
+    this.gallery = const [],
   });
 
   final String id;
@@ -59,6 +60,12 @@ class Product {
   /// transparent product cut-out (shown whole, with padding).
   final bool photo;
 
+  /// Extra pictures (angles, stacked, pallet, close-up, in use).
+  final List<String> gallery;
+
+  /// Main picture first, then the gallery.
+  List<String> get images => [image, ...gallery];
+
   String get unit => unitOverride ?? (brandId == 'cement' ? 'bag' : 'piece');
   String get category =>
       categoryOverride ??
@@ -77,6 +84,13 @@ const products = <Product>[
     brandId: 'cement',
     price: 530,
     image: 'assets/images/product_opc.png',
+    gallery: [
+      'assets/images/gallery/opc_side.png',
+      'assets/images/gallery/opc_stack.png',
+      'assets/images/gallery/opc_pallet.png',
+      'assets/images/gallery/opc_detail.jpg',
+      'assets/images/gallery/opc_scene.jpg',
+    ],
     tint: kBeige,
     features: [
       'Provides a strong structure.',
@@ -91,6 +105,13 @@ const products = <Product>[
     brandId: 'cement',
     price: 55,
     image: 'assets/images/product_ppc.png',
+    gallery: [
+      'assets/images/gallery/ppc_side.png',
+      'assets/images/gallery/ppc_stack.png',
+      'assets/images/gallery/ppc_pallet.png',
+      'assets/images/gallery/ppc_detail.jpg',
+      'assets/images/gallery/ppc_scene.jpg',
+    ],
     tint: kBeige,
     features: [
       'Provides a strong structure.',

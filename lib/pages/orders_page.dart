@@ -327,7 +327,7 @@ class _Thumbs extends StatelessWidget {
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: kPanel,
           borderRadius: BorderRadius.circular(Rd.md),
         ),
         child: const Icon(Icons.inventory_2_outlined, color: kAccent),

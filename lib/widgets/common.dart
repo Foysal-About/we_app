@@ -8,6 +8,12 @@ import '../core/theme.dart';
 /// Which tab of the main shell is showing (0 home … 4 profile).
 final shellIndex = ValueNotifier<int>(0);
 
+/// Bumped to ask Home to scroll up and focus its search field.
+final searchRequest = ValueNotifier<int>(0);
+
+/// True while Home's search field has focus (lights up the tab-bar search).
+final searchFocused = ValueNotifier<bool>(false);
+
 /// One way to show any product picture, everywhere: centred, never cropped,
 /// smooth scaling, a soft fade-in instead of popping, and a calm fallback if
 /// the file is missing. Opaque JPGs get their white background blended into
@@ -82,7 +88,9 @@ class ProductImage extends StatelessWidget {
 /// image already there.
 void precacheProductImages(BuildContext context) {
   for (final p in products) {
-    precacheImage(AssetImage(p.image), context);
+    for (final path in p.images) {
+      precacheImage(AssetImage(path), context);
+    }
   }
 }
 
@@ -112,14 +120,16 @@ class CircleBackButton extends StatelessWidget {
         height: Sp.x12,
         child: Align(
           alignment: Alignment.centerLeft,
-          child: Container(
+          child: SizedBox(
             width: 54,
             height: 36,
-            decoration: BoxDecoration(
-              color: kBarGrey,
-              borderRadius: BorderRadius.circular(Rd.pill),
+            child: GlassPanel(
+              radius: Rd.pill,
+              blur: 20,
+              opacity: 0.45,
+              shadow: false,
+              child: const Icon(Icons.arrow_back, size: 20, color: kInk),
             ),
-            child: const Icon(Icons.arrow_back, size: 20, color: kInk),
           ),
         ),
       ),
@@ -145,12 +155,10 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: r,
-        boxShadow: Elev.card,
-      ),
+    return GlassPanel(
+      radius: radius,
+      blur: 20,
+      opacity: 0.55,
       child: Material(
         type: MaterialType.transparency,
         borderRadius: r,
@@ -162,6 +170,16 @@ class SurfaceCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Plain near-white page backdrop (static, no gradient) behind every page.
+class AuroraBackground extends StatelessWidget {
+  const AuroraBackground({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      ColoredBox(color: const Color(0xFFF8F9F8), child: child);
 }
 
 /// Frosted-glass surface: blurs what is behind it, with a bright-to-soft white
@@ -184,12 +202,12 @@ class GlassBar extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.white.withValues(alpha: 0.86),
-                  Colors.white.withValues(alpha: 0.66),
+                  Colors.white.withValues(alpha: 0.70),
+                  Colors.white.withValues(alpha: 0.42),
                 ],
               ),
         border: Border(
-          bottom: BorderSide(color: Colors.black.withValues(alpha: 0.07)),
+          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
         ),
         boxShadow: solid
             ? null
@@ -206,7 +224,7 @@ class GlassBar extends StatelessWidget {
     if (solid) return bar;
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
         child: bar,
       ),
     );
@@ -367,7 +385,7 @@ class PillTabs extends StatelessWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
-    this.background = Colors.white,
+    this.background = const Color(0x8CFFFFFF),
   });
 
   final List<String> labels;
@@ -383,7 +401,7 @@ class PillTabs extends StatelessWidget {
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(Rd.pill),
-        border: Border.all(color: kBarGrey),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
       ),
       child: Row(
         children: [
@@ -396,7 +414,10 @@ class PillTabs extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: i == index ? Colors.black : Colors.transparent,
+                    color: i == index
+                        ? Colors.white.withValues(alpha: 0.92)
+                        : Colors.transparent,
+                    boxShadow: i == index ? Elev.card : null,
                     borderRadius: BorderRadius.circular(Rd.pill),
                   ),
                   child: Text(
@@ -404,7 +425,7 @@ class PillTabs extends StatelessWidget {
                     style: dm(
                       14,
                       weight: FontWeight.w600,
-                      color: i == index ? Colors.white : kInk,
+                      color: i == index ? kBrandGreen : kMuted,
                     ),
                   ),
                 ),
@@ -514,7 +535,7 @@ class WeTextField extends StatelessWidget {
         labelText: label,
         labelStyle: dm(12, color: kMuted),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: Colors.white.withValues(alpha: 0.6),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Sp.x4,
           vertical: 14,
@@ -606,7 +627,7 @@ Future<T?> showFormSheet<T>(
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: kBarGrey,
+    backgroundColor: Colors.white.withValues(alpha: 0.78),
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
     ),
@@ -732,7 +753,8 @@ class CheckoutSteps extends StatelessWidget {
   }
 }
 
-/// Frosted-glass surface: blurs whatever scrolls behind it.
+/// Liquid-glass surface: blurs and brightens what is behind it, a soft
+/// white sheen, and a thin specular edge that is brightest at the top-left.
 ///
 /// Falls back to a solid surface when the system asks for high contrast, so
 /// the content on top always stays readable.
@@ -741,9 +763,10 @@ class GlassPanel extends StatelessWidget {
     super.key,
     required this.child,
     this.radius = 32,
-    this.blur = 16,
+    this.blur = 28,
     this.tint = Colors.white,
-    this.opacity = 0.62,
+    this.opacity = 0.5,
+    this.shadow = true,
   });
 
   final Widget child;
@@ -751,47 +774,44 @@ class GlassPanel extends StatelessWidget {
   final double blur;
   final Color tint;
   final double opacity;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
     final solid = MediaQuery.highContrastOf(context);
     final r = BorderRadius.circular(radius);
-    final surface = Container(
-      decoration: BoxDecoration(
-        borderRadius: r,
-        gradient: solid
-            ? null
-            : LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  tint.withValues(alpha: opacity + 0.12),
-                  tint.withValues(alpha: opacity - 0.08),
-                ],
-              ),
-        color: solid ? kBarGrey : null,
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.7),
-          width: 1.2,
+    final surface = CustomPaint(
+      foregroundPainter: _GlassEdge(radius),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: solid ? kBarGrey : null,
+          gradient: solid
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    tint.withValues(alpha: (opacity + 0.2).clamp(0, 1)),
+                    tint.withValues(alpha: (opacity - 0.12).clamp(0, 1)),
+                  ],
+                ),
         ),
+        child: child,
       ),
-      child: child,
     );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 24,
-            offset: Offset(0, 8),
-          ),
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
-          ),
-        ],
+        boxShadow: shadow
+            ? const [
+                BoxShadow(
+                  color: Color(0x1F1B3A2A),
+                  blurRadius: 28,
+                  offset: Offset(0, 10),
+                ),
+              ]
+            : null,
       ),
       child: ClipRRect(
         borderRadius: r,
@@ -805,6 +825,253 @@ class GlassPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GlassEdge extends CustomPainter {
+  const _GlassEdge(this.radius);
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(0.6);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white.withValues(alpha: 0.95),
+            Colors.white.withValues(alpha: 0.18),
+            Colors.white.withValues(alpha: 0.55),
+          ],
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GlassEdge old) => old.radius != radius;
+}
+
+/// Liquid-glass surface (iOS 26 style): the backdrop is lightly blurred and
+/// optionally magnified like a lens, then lit with a specular rim (bright
+/// top-left, soft glow bottom-right), an inner highlight and a depth shadow.
+class LiquidGlass extends StatelessWidget {
+  const LiquidGlass({
+    super.key,
+    required this.child,
+    this.radius = 32,
+    this.blur = 14,
+    this.magnify = 1,
+    this.opacity = 0.22,
+    this.shadow = true,
+  });
+
+  final Widget child;
+  final double radius;
+  final double blur;
+
+  /// >1 enlarges whatever is behind the glass, like a lens.
+  final double magnify;
+  final double opacity;
+  final bool shadow;
+
+  @override
+  Widget build(BuildContext context) {
+    final solid = MediaQuery.highContrastOf(context);
+    final r = BorderRadius.circular(radius);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final blurF = ImageFilter.blur(sigmaX: blur, sigmaY: blur);
+        final filter = magnify == 1 || !c.hasBoundedWidth || !c.hasBoundedHeight
+            ? blurF
+            : ImageFilter.compose(
+                outer: ImageFilter.matrix(
+                  (Matrix4.identity()
+                        ..translateByDouble(
+                          c.maxWidth / 2,
+                          c.maxHeight / 2,
+                          0,
+                          1,
+                        )
+                        ..scaleByDouble(magnify, magnify, 1, 1)
+                        ..translateByDouble(
+                          -c.maxWidth / 2,
+                          -c.maxHeight / 2,
+                          0,
+                          1,
+                        ))
+                      .storage,
+                ),
+                inner: blurF,
+              );
+        final body = CustomPaint(
+          foregroundPainter: _LiquidEdge(radius),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              color: solid ? Colors.white : null,
+              gradient: solid
+                  ? null
+                  : LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: opacity + 0.22),
+                        Colors.white.withValues(alpha: opacity),
+                        Colors.white.withValues(alpha: opacity + 0.08),
+                      ],
+                    ),
+            ),
+            child: child,
+          ),
+        );
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: r,
+            boxShadow: shadow
+                ? const [
+                    BoxShadow(
+                      color: Color(0x26000000),
+                      blurRadius: 30,
+                      offset: Offset(0, 12),
+                    ),
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: ClipRRect(
+            borderRadius: r,
+            child: solid ? body : BackdropFilter(filter: filter, child: body),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LiquidEdge extends CustomPainter {
+  const _LiquidEdge(this.radius);
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rr = RRect.fromRectAndRadius(
+      rect.deflate(0.75),
+      Radius.circular(radius),
+    );
+    // Specular rim: bright top-left, dim sides, soft glow bottom-right.
+    canvas.drawRRect(
+      rr,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Colors.white,
+            Colors.white.withValues(alpha: 0.12),
+            Colors.white.withValues(alpha: 0.12),
+            Colors.white.withValues(alpha: 0.85),
+          ],
+          stops: const [0, 0.35, 0.65, 1],
+        ).createShader(rect),
+    );
+    // Inner glow just inside the rim gives the glass its thickness.
+    canvas.drawRRect(
+      rr.deflate(2),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3)
+        ..color = Colors.white.withValues(alpha: 0.35),
+    );
+    // Top specular sheen.
+    final sheen = Rect.fromLTWH(
+      size.width * 0.08,
+      1.5,
+      size.width * 0.84,
+      size.height * 0.42,
+    );
+    canvas.save();
+    canvas.clipRRect(rr);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(sheen, Radius.circular(radius)),
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: 0.38),
+            Colors.white.withValues(alpha: 0),
+          ],
+        ).createShader(sheen),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_LiquidEdge old) => old.radius != radius;
+}
+
+/// Glass container: [GlassPanel] with optional width and inner padding, so a
+/// plain `Container(padding, decoration)` can become glass by name.
+class GlassBox extends StatelessWidget {
+  const GlassBox({
+    super.key,
+    required this.child,
+    this.width,
+    this.padding = EdgeInsets.zero,
+    this.margin = EdgeInsets.zero,
+    this.radius = Rd.xl,
+    this.opacity = 0.5,
+  });
+  final Widget child;
+  final double? width;
+  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry margin;
+  final double radius;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: margin,
+    child: SizedBox(
+      width: width,
+      child: GlassPanel(
+        radius: radius,
+        opacity: opacity,
+        child: Padding(padding: padding, child: child),
+      ),
+    ),
+  );
+}
+
+/// Round glass button (bell, avatar, back). Pass [child] centred inside.
+class GlassCircle extends StatelessWidget {
+  const GlassCircle({super.key, required this.child, this.size = Sp.control});
+  final Widget child;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: GlassPanel(
+      radius: size / 2,
+      blur: 20,
+      opacity: 0.45,
+      child: Center(child: child),
+    ),
+  );
 }
 
 /// Friendly empty state: icon in a soft circle, title, message, optional CTA.
@@ -837,10 +1104,8 @@ class EmptyHero extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 112,
-                height: 112,
-                decoration: BoxDecoration(color: tint, shape: BoxShape.circle),
+              GlassCircle(
+                size: 112,
                 child: Icon(icon, size: 48, color: iconColor),
               ),
               const SizedBox(height: Sp.x6),

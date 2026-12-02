@@ -6,25 +6,75 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import 'common.dart';
 
-/// Floating frosted-glass tab bar. The active tab expands into a green pill
-/// with its label; content scrolls behind the glass (Scaffold.extendBody).
-class WeBottomBar extends StatelessWidget {
+/// Floating liquid-glass tab bar with a sliding glass lens on the active tab;
+/// content scrolls behind the glass (Scaffold.extendBody).
+class WeBottomBar extends StatefulWidget {
   const WeBottomBar({super.key, required this.index, required this.onChanged});
   final int index;
   final ValueChanged<int> onChanged;
 
-  static const _icons = [
-    'assets/icons/nav_home.svg',
-    'assets/icons/nav_search.svg',
-    'assets/icons/nav_cart.svg',
-    'assets/icons/nav_heart.svg',
-    'assets/icons/nav_user.svg',
-  ];
-  static const _labels = ['Home', 'Search', 'Cart', 'Saved', 'Profile'];
+  // Tab indexes shown in the capsule; Search (1) is its own round button.
+  static const _tabs = [0, 2, 3, 4];
+  static const _icons = {
+    0: 'assets/icons/nav_home.svg',
+    1: 'assets/icons/nav_search.svg',
+    2: 'assets/icons/nav_cart.svg',
+    3: 'assets/icons/nav_heart.svg',
+    4: 'assets/icons/nav_user.svg',
+  };
+  static const _labels = {0: 'Home', 2: 'Cart', 3: 'Saved', 4: 'Profile'};
+  static const _height = 64.0;
+
+  @override
+  State<WeBottomBar> createState() => _WeBottomBarState();
+}
+
+class _WeBottomBarState extends State<WeBottomBar> {
+  static const _tabs = WeBottomBar._tabs;
+  static const _icons = WeBottomBar._icons;
+  static const _labels = WeBottomBar._labels;
+  static const _height = WeBottomBar._height;
+  static const _pad = 6.0;
+
+  // Hold-and-drag state: while held, the glass lens follows the finger.
+  bool _held = false;
+  double _slot = 0;
+  double _lensLeft = 0;
+  int _hover = -1;
+
+  void _start(double x) {
+    HapticFeedback.mediumImpact();
+    setState(() => _held = true);
+    _move(x);
+  }
+
+  void _move(double x) {
+    final max = _slot * (_tabs.length - 1);
+    final left = (x - _pad - _slot / 2).clamp(0.0, max);
+    final hover = (left / _slot).round().clamp(0, _tabs.length - 1);
+    if (hover != _hover) HapticFeedback.selectionClick();
+    setState(() {
+      _lensLeft = left;
+      _hover = hover;
+    });
+  }
+
+  void _end() {
+    final t = _hover < 0 ? null : _tabs[_hover];
+    setState(() {
+      _held = false;
+      _hover = -1;
+    });
+    if (t != null && t != widget.index) widget.onChanged(t);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final index = widget.index;
+    final onChanged = widget.onChanged;
     final bottom = MediaQuery.paddingOf(context).bottom;
+    final pos = _tabs.indexOf(index);
+    final lit = _held && _hover >= 0 ? _hover : pos;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) => Padding(
@@ -34,48 +84,162 @@ class WeBottomBar extends StatelessWidget {
           Sp.x4,
           bottom < 12 ? 12 : bottom,
         ),
-        child: GlassPanel(
-          child: SizedBox(
-            height: 64,
-            child: LayoutBuilder(
-              builder: (context, c) {
-                const pad = 10.0;
-                const small = 52.0;
-                final inner = c.maxWidth - pad * 2;
-                final big = (inner - small * 4).clamp(small, 116.0);
-                final gap = (inner - small * 4 - big) / 4;
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: pad),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < _icons.length; i++) ...[
-                        _NavItem(
-                          icon: _icons[i],
-                          label: _labels[i],
-                          active: index == i,
-                          width: index == i ? big : small,
-                          onTap: () {
-                            HapticFeedback.selectionClick();
-                            onChanged(i);
-                          },
-                          badge: i == 2
-                              ? app.cartCount
-                              : i == 3
-                              ? app.favorites.length
-                              : 0,
-                          badgeColor: i == 2 ? kAccent : kInfo,
-                          badgeTextColor: i == 2 ? Colors.white : kInk,
+        child: Row(
+          children: [
+            Expanded(
+              child: LiquidGlass(
+                radius: 36,
+                blur: 16,
+                opacity: 0.3,
+                child: SizedBox(
+                  height: _height,
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      _slot = (c.maxWidth - _pad * 2) / _tabs.length;
+                      final slot = _slot;
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onLongPressStart: (d) => _start(d.localPosition.dx),
+                        onLongPressMoveUpdate: (d) => _move(d.localPosition.dx),
+                        onLongPressEnd: (_) => _end(),
+                        onHorizontalDragStart: (d) =>
+                            _start(d.localPosition.dx),
+                        onHorizontalDragUpdate: (d) =>
+                            _move(d.localPosition.dx),
+                        onHorizontalDragEnd: (_) => _end(),
+                        onHorizontalDragCancel: _end,
+                        child: Padding(
+                          padding: const EdgeInsets.all(_pad),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              // Glass lens under the active tab; lifts and
+                              // follows the finger while held.
+                              AnimatedPositioned(
+                                duration: _held
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 360),
+                                curve: Curves.easeOutBack,
+                                left: _held
+                                    ? _lensLeft
+                                    : slot * (pos < 0 ? 0 : pos),
+                                top: 0,
+                                bottom: 0,
+                                width: slot,
+                                child: AnimatedOpacity(
+                                  duration: const Duration(milliseconds: 200),
+                                  opacity: pos < 0 && !_held ? 0 : 1,
+                                  child: AnimatedScale(
+                                    scale: _held ? 1.22 : 1,
+                                    duration: const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutBack,
+                                    child: LiquidGlass(
+                                      radius: 30,
+                                      blur: 1.5,
+                                      magnify: _held ? 1.3 : 1.1,
+                                      opacity: _held ? 0.3 : 0.12,
+                                      shadow: _held,
+                                      child: const SizedBox.expand(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Row(
+                                children: [
+                                  for (final t in _tabs)
+                                    SizedBox(
+                                      width: slot,
+                                      child: _NavItem(
+                                        icon: _icons[t]!,
+                                        label: _labels[t]!,
+                                        active: _tabs.indexOf(t) == lit,
+                                        onTap: () {
+                                          HapticFeedback.selectionClick();
+                                          onChanged(t);
+                                        },
+                                        badge: t == 2
+                                            ? app.cartCount
+                                            : t == 3
+                                            ? app.favorites.length
+                                            : 0,
+                                        badgeColor: t == 2 ? kFavorite : kInfo,
+                                        badgeTextColor: t == 2
+                                            ? Colors.white
+                                            : kInk,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
-                        if (i < _icons.length - 1)
-                          SizedBox(width: gap.clamp(0, 40)),
-                      ],
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: Sp.x3),
+            ValueListenableBuilder<bool>(
+              valueListenable: searchFocused,
+              builder: (context, active, _) => Semantics(
+                button: true,
+                selected: active,
+                label: 'Search',
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    onChanged(1);
+                  },
+                  child: AnimatedScale(
+                    scale: active ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutBack,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: active
+                            ? [
+                                BoxShadow(
+                                  color: kBrandGreen.withValues(alpha: 0.35),
+                                  blurRadius: 20,
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: SizedBox(
+                        width: _height,
+                        height: _height,
+                        child: LiquidGlass(
+                          radius: _height / 2,
+                          blur: 16,
+                          opacity: 0.3,
+                          child: Center(
+                            child: TweenAnimationBuilder<Color?>(
+                              tween: ColorTween(
+                                end: active ? kBrandGreen : kInk,
+                              ),
+                              duration: const Duration(milliseconds: 220),
+                              builder: (_, c, _) => SvgPicture.asset(
+                                _icons[1]!,
+                                width: 26,
+                                height: 26,
+                                colorFilter: ColorFilter.mode(
+                                  c!,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -87,7 +251,6 @@ class _NavItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.active,
-    required this.width,
     required this.onTap,
     required this.badge,
     required this.badgeColor,
@@ -97,7 +260,6 @@ class _NavItem extends StatelessWidget {
   final String icon;
   final String label;
   final bool active;
-  final double width;
   final VoidCallback onTap;
   final int badge;
   final Color badgeColor;
@@ -105,6 +267,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    const color = kInk;
     return Semantics(
       button: true,
       selected: active,
@@ -112,100 +275,58 @@ class _NavItem extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOutCubic,
-          width: width,
-          height: 46,
-          decoration: BoxDecoration(
-            color: active ? kBrandGreen : Colors.transparent,
-            borderRadius: BorderRadius.circular(Rd.pill),
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: kBrandGreen.withValues(alpha: 0.35),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              ClipRect(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SvgPicture.asset(
-                      icon,
-                      width: 24,
-                      height: 24,
-                      colorFilter: ColorFilter.mode(
-                        active ? Colors.white : kInk,
-                        BlendMode.srcIn,
-                      ),
-                    ),
-                    if (active)
-                      Flexible(
-                        child: Padding(
-                          padding: const EdgeInsets.only(left: 6),
-                          child: Text(
-                            label,
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.fade,
-                            style: dm(
-                              12,
-                              weight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SvgPicture.asset(
+                  icon,
+                  width: 24,
+                  height: 24,
+                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
                 ),
-              ),
-              if (badge > 0)
-                Positioned(
-                  right: active ? 4 : 2,
-                  top: -2,
-                  child: IgnorePointer(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 240),
-                      transitionBuilder: (child, a) => ScaleTransition(
-                        scale: CurvedAnimation(
-                          parent: a,
-                          curve: Curves.elasticOut,
-                        ),
-                        child: child,
-                      ),
-                      child: Container(
-                        key: ValueKey(badge),
-                        height: 16,
-                        constraints: const BoxConstraints(minWidth: 16),
-                        padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: badgeColor,
-                          borderRadius: BorderRadius.circular(Rd.pill),
-                          border: Border.all(color: Colors.white, width: 1.2),
-                        ),
-                        child: Text(
-                          badge > 99 ? '99+' : '$badge',
-                          style: dm(
-                            8.5,
-                            weight: FontWeight.w700,
-                            color: badgeTextColor,
-                          ),
-                        ),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: dm(
+                    11,
+                    weight: active ? FontWeight.w700 : FontWeight.w500,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+            if (badge > 0)
+              Positioned(
+                right: 12,
+                top: 6,
+                child: IgnorePointer(
+                  child: Container(
+                    height: 16,
+                    constraints: const BoxConstraints(minWidth: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: badgeColor,
+                      borderRadius: BorderRadius.circular(Rd.pill),
+                      border: Border.all(color: Colors.white, width: 1.2),
+                    ),
+                    child: Text(
+                      badge > 99 ? '99+' : '$badge',
+                      style: dm(
+                        8.5,
+                        weight: FontWeight.w700,
+                        color: badgeTextColor,
                       ),
                     ),
                   ),
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );

@@ -14,7 +14,6 @@ class OrderSuccessPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Soft green wash behind the celebration.
@@ -83,7 +82,9 @@ class OrderSuccessPage extends StatelessWidget {
                   Sp.page,
                   bottom + Sp.x4,
                 ),
-                decoration: const BoxDecoration(color: Colors.white),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.6),
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -206,14 +207,9 @@ class _Receipt extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = order.items.take(3).toList();
     final more = order.items.length - items.length;
-    return Container(
+    return GlassBox(
       width: double.infinity,
       padding: const EdgeInsets.all(Sp.x5),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(Rd.xl),
-        boxShadow: Elev.raised,
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

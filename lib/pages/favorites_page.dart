@@ -63,7 +63,7 @@ class FavoritesPage extends StatelessWidget {
                     )
                   : Container(
                       // Full-bleed so the glass bar frosts the beige.
-                      color: kBeige,
+                      color: Colors.transparent,
                       child: CustomScrollView(
                         slivers: [
                           const SliverToBoxAdapter(child: GlassInsetSpacer()),

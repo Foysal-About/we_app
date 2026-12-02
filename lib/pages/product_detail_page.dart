@@ -7,8 +7,15 @@ import '../widgets/common.dart';
 import 'reviews_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
-  const ProductDetailPage({super.key, required this.product});
+  const ProductDetailPage({
+    super.key,
+    required this.product,
+    this.sheetController,
+  });
   final Product product;
+
+  /// Scroll controller from the sheet route so dragging down closes it.
+  final ScrollController? sheetController;
 
   @override
   State<ProductDetailPage> createState() => _ProductDetailPageState();
@@ -17,7 +24,9 @@ class ProductDetailPage extends StatefulWidget {
 class _ProductDetailPageState extends State<ProductDetailPage> {
   late Product _p = widget.product;
   int _qty = 1;
-  final _scroll = ScrollController();
+  int _idx = 0;
+  var _pages = PageController();
+  late final _scroll = widget.sheetController ?? ScrollController();
 
   List<Product> get _siblings =>
       products.where((p) => p.brandId == _p.brandId).toList();
@@ -26,6 +35,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     setState(() {
       _p = p;
       _qty = 1;
+      _idx = 0;
+      _pages.dispose();
+      _pages = PageController();
     });
     if (_scroll.hasClients) {
       _scroll.animateTo(
@@ -55,7 +67,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             Sp.page,
             0,
             Sp.page,
-            MediaQuery.paddingOf(context).bottom + 150,
+            MediaQuery.paddingOf(context).bottom + 100,
           ),
         ),
       );
@@ -81,11 +93,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.all(Sp.x6),
-                    child: ProductImage.of(
-                      _p,
-                      background: _p.tint,
-                      contain: true,
-                    ),
+                    child: ProductImage(_p.images[_idx], background: _p.tint),
                   ),
                 ),
               ),
@@ -97,7 +105,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 tooltip: 'Close',
                 onPressed: () => Navigator.of(ctx).pop(),
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.8),
                   foregroundColor: kInk,
                 ),
                 icon: const Icon(Icons.close),
@@ -119,7 +127,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _pages.dispose();
+    if (widget.sheetController == null) _scroll.dispose();
     super.dispose();
   }
 
@@ -157,6 +166,24 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 right: Sp.page,
                 child: _topBar(p),
               ),
+              // iOS sheet grabber.
+              Positioned(
+                top: top + 6,
+                left: 0,
+                right: 0,
+                child: IgnorePointer(
+                  child: Center(
+                    child: Container(
+                      width: 40,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(Rd.pill),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               Positioned(
                 left: Sp.x4,
                 right: Sp.x4,
@@ -174,8 +201,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Widget _hero(Product p, double top) {
     final sibs = _siblings;
+    final thumbs = p.images.length > 1;
+    final base = thumbs ? 104.0 : 44.0;
     return SizedBox(
-      height: top + 380,
+      height: top + (p.images.length > 1 ? 450 : 380),
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -202,40 +231,51 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: Opacity(opacity: 1 - off / 480, child: child),
               );
             },
-            child: GestureDetector(
-              onTap: _zoom,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: Padding(
-                  key: ValueKey(p.id),
-                  padding: p.photo
-                      ? EdgeInsets.fromLTRB(Sp.page, top + 72, Sp.page, 64)
-                      : EdgeInsets.fromLTRB(
-                          Sp.x8 + Sp.x1,
-                          top + 64,
-                          Sp.x8 + Sp.x1,
-                          56,
-                        ),
-                  child: p.photo
-                      ? DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(Rd.xl),
-                            boxShadow: Elev.raised,
+            child: PageView.builder(
+              key: ValueKey(p.id),
+              controller: _pages,
+              itemCount: p.images.length,
+              onPageChanged: (i) => setState(() => _idx = i),
+              itemBuilder: (_, i) {
+                final path = p.images[i];
+                final photo = path.toLowerCase().endsWith('.jpg');
+                return GestureDetector(
+                  onTap: _zoom,
+                  child: Padding(
+                    padding: photo
+                        ? EdgeInsets.fromLTRB(
+                            Sp.page,
+                            top + 72,
+                            Sp.page,
+                            thumbs ? 104 : 64,
+                          )
+                        : EdgeInsets.fromLTRB(
+                            Sp.x12 + Sp.x3,
+                            top + 64,
+                            Sp.x12 + Sp.x3,
+                            thumbs ? 96 : 56,
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(Rd.xl),
-                            child: SizedBox.expand(
-                              child: ProductImage(
-                                p.image,
-                                background: p.tint,
-                                fit: BoxFit.cover,
+                    child: photo
+                        ? DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(Rd.xl),
+                              boxShadow: Elev.raised,
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(Rd.xl),
+                              child: SizedBox.expand(
+                                child: ProductImage(
+                                  path,
+                                  background: p.tint,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                      : ProductImage.of(p, background: p.tint, contain: true),
-                ),
-              ),
+                          )
+                        : ProductImage(path, background: p.tint),
+                  ),
+                );
+              },
             ),
           ),
           if (sibs.length > 1) ...[
@@ -247,31 +287,26 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               right: Sp.x2,
               child: _Arrow(Icons.chevron_right, () => _step(1)),
             ),
+          ],
+          if (thumbs)
             Positioned(
-              bottom: 48,
-              child: Row(
-                children: [
-                  for (final s in sibs)
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: s.id == p.id ? 20 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: s.id == p.id
-                            ? kInk
-                            : kInk.withValues(alpha: 0.25),
-                        borderRadius: BorderRadius.circular(Rd.pill),
-                      ),
-                    ),
-                ],
+              left: 0,
+              right: 0,
+              bottom: 14,
+              child: _Thumbs(
+                images: p.images,
+                index: _idx,
+                onPick: (i) => _pages.animateToPage(
+                  i,
+                  duration: const Duration(milliseconds: 320),
+                  curve: Curves.easeOutCubic,
+                ),
               ),
             ),
-          ],
           if (p.savingPercent != null)
             Positioned(
               left: Sp.page,
-              bottom: 44,
+              bottom: base,
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Sp.x3,
@@ -289,12 +324,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             ),
           Positioned(
             right: Sp.page,
-            bottom: 44,
+            bottom: base,
             child: Row(
               children: [
                 const Icon(Icons.zoom_in, size: 18, color: kMuted),
                 const SizedBox(width: Sp.x1),
-                Text('Tap to zoom', style: dm(12, color: kMuted)),
+                Text(
+                  thumbs ? '${_idx + 1} / ${p.images.length}' : 'Tap to zoom',
+                  style: dm(12, color: kMuted),
+                ),
               ],
             ),
           ),
@@ -307,7 +345,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Row(
       children: [
         _GlassButton(
-          icon: Icons.arrow_back,
+          icon: Icons.keyboard_arrow_down_rounded,
           label: 'Back',
           onTap: () => Navigator.of(context).pop(),
         ),
@@ -335,13 +373,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   // ----------------------------------------------------------------- panel
 
   Widget _panel(Product p, List<Review> reviews, double avg, double bottom) {
-    return Container(
+    return GlassBox(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, 190 + bottom),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
-      ),
+      radius: Rd.xxl,
+      opacity: 0.6,
+      padding: EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, 120 + bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -624,79 +660,43 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return GlassPanel(
       radius: Rd.xl,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x4, Sp.x3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.all(Sp.x3),
+        child: Row(
           children: [
-            Row(
-              children: [
-                _QtyPill(
-                  value: _qty,
-                  onChanged: (v) => setState(() => _qty = v),
-                ),
-                const Spacer(),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text('Total', style: dm(12, color: kMuted)),
-                    Text(
-                      money(p.price * _qty),
-                      style: urbanist(18, weight: FontWeight.w800, color: kInk),
+            _QtyPill(value: _qty, onChanged: (v) => setState(() => _qty = v)),
+            const SizedBox(width: Sp.x2),
+            SizedBox(
+              width: Sp.control,
+              child: Semantics(
+                button: true,
+                label: 'Add to cart',
+                child: _ActionButton(
+                  color: kBrown,
+                  onTap: _addToCart,
+                  child: const Center(
+                    child: Icon(
+                      Icons.add_shopping_cart,
+                      color: Colors.white,
+                      size: 20,
                     ),
-                  ],
+                  ),
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: Sp.x3),
-            Row(
-              children: [
-                Expanded(
-                  child: _ActionButton(
-                    color: kBrown,
-                    onTap: _addToCart,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.add_shopping_cart,
-                          color: Colors.white,
-                          size: 18,
-                        ),
-                        const SizedBox(width: Sp.x2),
-                        Flexible(
-                          child: Text(
-                            'Add to cart',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: dm(
-                              14,
-                              weight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+            const SizedBox(width: Sp.x2),
+            Expanded(
+              child: _ActionButton(
+                color: kBuyGreen,
+                onTap: _buyNow,
+                child: Center(
+                  child: Text(
+                    'Buy · ${money(p.price * _qty)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: dm(14, weight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
-                const SizedBox(width: Sp.x3),
-                Expanded(
-                  child: _ActionButton(
-                    color: kBuyGreen,
-                    onTap: _buyNow,
-                    child: Center(
-                      child: Text(
-                        'Buy Now',
-                        style: dm(
-                          14,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -936,16 +936,7 @@ class _Arrow extends StatelessWidget {
       width: Sp.control,
       height: Sp.control,
       child: Center(
-        child: Container(
-          width: 36,
-          height: 36,
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: Elev.card,
-          ),
-          child: Icon(icon, size: 24, color: kInk),
-        ),
+        child: GlassCircle(size: 36, child: Icon(icon, size: 24, color: kInk)),
       ),
     ),
   );
@@ -974,4 +965,65 @@ class _ActionButton extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+/// Nike-style thumbnail strip under the hero: tap to jump, active one framed.
+class _Thumbs extends StatelessWidget {
+  const _Thumbs({
+    required this.images,
+    required this.index,
+    required this.onPick,
+  });
+  final List<String> images;
+  final int index;
+  final ValueChanged<int> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 60,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: Sp.page),
+        itemCount: images.length,
+        separatorBuilder: (_, _) => const SizedBox(width: Sp.x2),
+        itemBuilder: (_, i) {
+          final on = i == index;
+          return Semantics(
+            button: true,
+            selected: on,
+            label: 'Picture ${i + 1}',
+            child: GestureDetector(
+              onTap: () => onPick(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                width: 60,
+                height: 60,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: on ? 0.95 : 0.6),
+                  borderRadius: BorderRadius.circular(Rd.md),
+                  border: Border.all(
+                    color: on ? kBrandGreen : Colors.white,
+                    width: on ? 2 : 1,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(Rd.sm),
+                  child: Image.asset(
+                    images[i],
+                    fit: images[i].toLowerCase().endsWith('.jpg')
+                        ? BoxFit.cover
+                        : BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
