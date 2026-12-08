@@ -16,12 +16,11 @@ class OrderSuccessPage extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          // Soft green wash behind the celebration.
           Positioned(
             top: 0,
             left: 0,
             right: 0,
-            height: 380,
+            height: 360,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -34,7 +33,7 @@ class OrderSuccessPage extends StatelessWidget {
           ),
           Column(
             children: [
-              SizedBox(height: MediaQuery.paddingOf(context).top + Sp.x6),
+              SizedBox(height: MediaQuery.paddingOf(context).top + Sp.x4),
               const CheckoutSteps(current: 2),
               Expanded(
                 child: Center(
@@ -47,13 +46,13 @@ class OrderSuccessPage extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const _Burst(),
-                        const SizedBox(height: Sp.x6),
+                        const SizedBox(height: Sp.x5),
                         _FadeUp(
                           delay: 0.25,
                           child: Text(
                             'Order placed!',
                             style: urbanist(
-                              26,
+                              28,
                               weight: FontWeight.w800,
                               color: kInk,
                             ),
@@ -63,9 +62,9 @@ class OrderSuccessPage extends StatelessWidget {
                         _FadeUp(
                           delay: 0.35,
                           child: Text(
-                            'Thank you for shopping with WE.\nWe will keep you posted on your delivery.',
+                            'Thank you for ordering with WE.\nWe will keep you posted on your delivery.',
                             textAlign: TextAlign.center,
-                            style: dm(14, color: kMuted),
+                            style: dm(14, color: kMuted, height: 1.45),
                           ),
                         ),
                         const SizedBox(height: Sp.x6),
@@ -80,10 +79,11 @@ class OrderSuccessPage extends StatelessWidget {
                   Sp.page,
                   Sp.x3,
                   Sp.page,
-                  bottom + Sp.x4,
+                  bottom + Sp.x3,
                 ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.6),
+                decoration: const BoxDecoration(
+                  color: kSurface,
+                  border: Border(top: BorderSide(color: kBorder)),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -120,7 +120,6 @@ class OrderSuccessPage extends StatelessWidget {
   }
 }
 
-/// Check badge that pops in with two soft rings expanding behind it.
 class _Burst extends StatelessWidget {
   const _Burst();
 
@@ -140,35 +139,39 @@ class _Burst extends StatelessWidget {
             height: size * (0.7 + 0.3 * r),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: kBrandGreen.withValues(alpha: 0.18),
+              color: kBrandGreen.withValues(alpha: 0.16),
             ),
           ),
         );
         return SizedBox(
-          width: 190,
-          height: 190,
+          width: 170,
+          height: 170,
           child: Stack(
             alignment: Alignment.center,
             children: [
-              halo(190, ring(0.0), 1),
-              halo(150, ring(0.15), 1),
+              halo(170, ring(0.0), 1),
+              halo(136, ring(0.15), 1),
               Transform.scale(
                 scale: pop,
                 child: Container(
-                  width: 104,
-                  height: 104,
+                  width: 96,
+                  height: 96,
                   decoration: BoxDecoration(
                     color: kBrandGreen,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: kBrandGreen.withValues(alpha: 0.4),
-                        blurRadius: 24,
+                        color: kBrandGreen.withValues(alpha: 0.36),
+                        blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.check, color: Colors.white, size: 60),
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 54,
+                  ),
                 ),
               ),
             ],
@@ -179,7 +182,6 @@ class _Burst extends StatelessWidget {
   }
 }
 
-/// Fades and lifts its child in, starting `delay` (0–1) into a 1s animation.
 class _FadeUp extends StatelessWidget {
   const _FadeUp({required this.delay, required this.child});
   final double delay;
@@ -188,7 +190,7 @@ class _FadeUp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(begin: 0, end: 1),
-    duration: const Duration(milliseconds: 1000),
+    duration: const Duration(milliseconds: 950),
     curve: Interval(delay, 1, curve: Curves.easeOutCubic),
     builder: (_, v, c) => Opacity(
       opacity: v,
@@ -198,7 +200,6 @@ class _FadeUp extends StatelessWidget {
   );
 }
 
-/// Ticket-style receipt: items, a dashed tear line, then the details.
 class _Receipt extends StatelessWidget {
   const _Receipt({required this.order});
   final Order order;
@@ -207,8 +208,8 @@ class _Receipt extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = order.items.take(3).toList();
     final more = order.items.length - items.length;
-    return GlassBox(
-      width: double.infinity,
+    return SurfaceCard(
+      radius: Rd.xl,
       padding: const EdgeInsets.all(Sp.x5),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +225,12 @@ class _Receipt extends StatelessWidget {
                       order.id,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: urbanist(18, weight: FontWeight.w800, color: kInk),
+                      style: urbanist(
+                        18,
+                        weight: FontWeight.w800,
+                        color: kInk,
+                        tabular: true,
+                      ),
                     ),
                   ],
                 ),
@@ -235,7 +241,7 @@ class _Receipt extends StatelessWidget {
                   Clipboard.setData(ClipboardData(text: order.id));
                   toast(context, 'Order number copied');
                 },
-                icon: const Icon(Icons.copy_rounded, size: 20, color: kMuted),
+                icon: const Icon(Icons.copy_rounded, size: 19, color: kMuted),
               ),
             ],
           ),
@@ -261,7 +267,7 @@ class _Receipt extends StatelessWidget {
             'Estimated delivery',
             order.estimatedDelivery,
           ),
-          const SizedBox(height: Sp.x2),
+          const SizedBox(height: Sp.x3),
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: Sp.x4,
@@ -274,7 +280,7 @@ class _Receipt extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  'Total',
+                  'Total paid',
                   style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
                 ),
                 const Spacer(),
@@ -284,6 +290,7 @@ class _Receipt extends StatelessWidget {
                     22,
                     weight: FontWeight.w800,
                     color: kBuyGreen,
+                    tabular: true,
                   ),
                 ),
               ],
@@ -311,7 +318,7 @@ class _ItemRow extends StatelessWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: kPanel,
+              color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(Rd.md),
             ),
             child: ProductImage.of(p),
@@ -325,7 +332,10 @@ class _ItemRow extends StatelessWidget {
               style: dm(14, weight: FontWeight.w600, color: kInk),
             ),
           ),
-          Text('× ${item.qty}', style: dm(14, color: kMuted)),
+          Text(
+            '× ${item.qty}',
+            style: dm(14, weight: FontWeight.w700, color: kMuted, tabular: true),
+          ),
         ],
       ),
     );
@@ -343,7 +353,7 @@ class _Dashed extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           for (var i = 0; i < n; i++)
-            Container(width: 5, height: 1.5, color: kBarGrey),
+            Container(width: 5, height: 1.5, color: kBorder),
         ],
       );
     },

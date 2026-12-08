@@ -17,15 +17,15 @@ class FavoritesPage extends StatelessWidget {
         final items = products.where((p) => app.isFavorite(p.id)).toList();
         return GlassHeaderColumn(
           children: [
-            PageHeader(title: 'Favourites', onBack: () => shellIndex.value = 0),
+            PageHeader(title: 'Saved', onBack: () => shellIndex.value = 0),
             if (items.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(Sp.page, 0, Sp.page, Sp.x3),
+                padding: const EdgeInsets.fromLTRB(Sp.page, 0, Sp.page, Sp.x2),
                 child: Row(
                   children: [
                     Text(
                       '${items.length} saved ${items.length == 1 ? 'item' : 'items'}',
-                      style: dm(13, color: kMuted),
+                      style: dm(13, weight: FontWeight.w600, color: kMuted),
                     ),
                     const Spacer(),
                     TextButton.icon(
@@ -35,7 +35,10 @@ class FavoritesPage extends StatelessWidget {
                         }
                         toast(context, 'Added ${items.length} to your cart');
                       },
-                      icon: const Icon(Icons.add_shopping_cart, size: 18),
+                      icon: const Icon(
+                        Icons.add_shopping_cart_rounded,
+                        size: 18,
+                      ),
                       label: Text(
                         'Add all to cart',
                         style: dm(13, weight: FontWeight.w700),
@@ -51,31 +54,31 @@ class FavoritesPage extends StatelessWidget {
                       builder: (ctx) => Padding(
                         padding: EdgeInsets.only(top: GlassTopInset.of(ctx)),
                         child: EmptyHero(
-                          icon: Icons.favorite_border,
+                          icon: Icons.favorite_border_rounded,
                           title: 'No favourites yet',
                           message:
-                              'Tap the heart on any product to save it here.',
+                              'Tap the heart on any product to save it here for quick reordering.',
                           actionLabel: 'Browse products',
                           onAction: () => shellIndex.value = 0,
                           iconColor: kFavorite,
                         ),
                       ),
                     )
-                  : Container(
-                      // Full-bleed so the glass bar frosts the beige.
-                      color: Colors.transparent,
-                      child: CustomScrollView(
-                        slivers: [
-                          const SliverToBoxAdapter(child: GlassInsetSpacer()),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: Sp.x4),
+                  : CustomScrollView(
+                      slivers: [
+                        const SliverToBoxAdapter(child: GlassInsetSpacer()),
+                        const SliverToBoxAdapter(
+                          child: FormSectionHeader(
+                            title: 'Favourites',
+                            subtitle: 'Saved materials ready for quick reordering.',
+                            horizontalPadding: Sp.page,
                           ),
-                          ProductGrid(items: items),
-                          const SliverToBoxAdapter(
-                            child: SizedBox(height: 130),
-                          ),
-                        ],
-                      ),
+                        ),
+                        ProductGrid(items: items),
+                        const SliverToBoxAdapter(
+                          child: SizedBox(height: 124),
+                        ),
+                      ],
                     ),
             ),
           ],

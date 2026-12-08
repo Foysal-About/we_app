@@ -23,21 +23,32 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Column(
+      body: GlassHeaderColumn(
         children: [
-          const PageHeader(showLogo: true),
+          const PageHeader(title: 'Recovery'),
           Expanded(
-            child: GlassBox(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(Sp.x4, Sp.x2, Sp.x4, Sp.x6),
-              padding: const EdgeInsets.all(Sp.x6),
-              radius: Rd.xxl,
-              child: SingleChildScrollView(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: _sent ? _done(context) : _form(context),
-                ),
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                Sp.page,
+                PageHeader.heightOf(context) + Sp.x2,
+                Sp.page,
+                MediaQuery.paddingOf(context).bottom + Sp.x6,
               ),
+              children: [
+                const FormSectionHeader(
+                  title: 'Forgot password?',
+                  subtitle:
+                      'Enter your phone or email and we will send you a reset link.',
+                ),
+                SurfaceCard(
+                  radius: Rd.xxl,
+                  padding: const EdgeInsets.all(Sp.x6),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    child: _sent ? _done(context) : _form(context),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -49,13 +60,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     key: const ValueKey('form'),
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Forgot password?', style: urbanist(30, weight: FontWeight.w700)),
-      const SizedBox(height: Sp.x2),
-      Text(
-        'Enter your phone or email and we will send you a link to reset your password.',
-        style: dm(14, color: kMuted, height: 1.4),
+      Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: kSoftGreen,
+          borderRadius: BorderRadius.circular(Rd.md),
+        ),
+        child: const Icon(Icons.lock_reset_rounded, color: kBrandGreen),
       ),
-      const SizedBox(height: Sp.x6),
+      const SizedBox(height: Sp.x4),
       WeTextField(
         label: 'Your Phone/Email',
         controller: _email,
@@ -74,27 +88,35 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   Widget _done(BuildContext context) => Column(
     key: const ValueKey('done'),
     children: [
-      const SizedBox(height: Sp.x6),
-      const CircleAvatar(
-        radius: 36,
-        backgroundColor: kBrandGreen,
-        child: Icon(
+      const SizedBox(height: Sp.x3),
+      Container(
+        width: 76,
+        height: 76,
+        decoration: const BoxDecoration(
+          color: kSoftGreen,
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(
           Icons.mark_email_read_outlined,
-          color: Colors.white,
-          size: 34,
+          color: kBrandGreen,
+          size: 36,
         ),
       ),
       const SizedBox(height: Sp.x5),
-      Text('Check your inbox', style: urbanist(24, weight: FontWeight.w700)),
+      Text(
+        'Check your inbox',
+        style: urbanist(24, weight: FontWeight.w800, color: kInk),
+      ),
       const SizedBox(height: Sp.x2),
       Text(
         'If an account exists for ${_email.text.isEmpty ? 'that address' : _email.text}, a reset link is on its way.\n(Demo app — nothing is actually sent.)',
         textAlign: TextAlign.center,
-        style: dm(14, color: kMuted, height: 1.4),
+        style: dm(14, color: kMuted, height: 1.45),
       ),
-      const SizedBox(height: 28),
+      const SizedBox(height: Sp.x6),
       PrimaryButton(
         label: 'Back to login',
+        color: kInk,
         width: double.infinity,
         onTap: () => Navigator.of(context).pop(),
       ),

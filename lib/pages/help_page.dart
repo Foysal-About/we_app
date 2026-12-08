@@ -9,7 +9,7 @@ class HelpPage extends StatelessWidget {
   static const _faqs = [
     (
       'How do I place an order?',
-      'Open a product, choose a quantity and tap Add to cart or Buy Now. In the cart, review the summary and tap Place Order, then pick a payment method.',
+      'Open a product, choose a quantity and tap Add to cart. In the cart, review the summary and tap Place Order, then pick a payment method.',
     ),
     (
       'Which payment methods can I use?',
@@ -34,37 +34,44 @@ class HelpPage extends StatelessWidget {
     return Scaffold(
       body: GlassHeaderColumn(
         children: [
-          const PageHeader(title: 'Help & Support'),
+          const PageHeader(title: 'Support'),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(
-                20,
+                Sp.page,
                 PageHeader.heightOf(context) + Sp.x2,
-                20,
-                MediaQuery.paddingOf(context).bottom + 24,
+                Sp.page,
+                MediaQuery.paddingOf(context).bottom + Sp.x6,
               ),
               children: [
+                const FormSectionHeader(
+                  title: 'Help & Support',
+                  subtitle: 'Contact our team or browse answers to common questions.',
+                ),
                 Row(
                   children: [
-                    for (final c in const [
-                      (Icons.phone_outlined, 'Call'),
-                      (Icons.chat_bubble_outline, 'Chat'),
-                      (Icons.mail_outline, 'Email'),
-                    ])
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) const SizedBox(width: Sp.x3),
                       Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 10),
-                          child: _Contact(icon: c.$1, label: c.$2),
+                        child: _Contact(
+                          icon: const [
+                            Icons.phone_outlined,
+                            Icons.chat_bubble_outline_rounded,
+                            Icons.mail_outline_rounded,
+                          ][i],
+                          label: const ['Call', 'Chat', 'Email'][i],
+                          color: const [kBrandGreen, kAccent, kInfo][i],
                         ),
                       ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: Sp.x6),
                 Text(
                   'Frequently asked',
-                  style: urbanist(18, weight: FontWeight.w800),
+                  style: urbanist(18, weight: FontWeight.w800, color: kInk),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: Sp.x3),
                 for (final f in _faqs)
                   Padding(
                     padding: const EdgeInsets.only(bottom: Sp.x3),
@@ -79,22 +86,22 @@ class HelpPage extends StatelessWidget {
                             horizontal: Sp.x4,
                           ),
                           childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
+                            Sp.x4,
                             0,
-                            16,
-                            16,
+                            Sp.x4,
+                            Sp.x4,
                           ),
                           expandedAlignment: Alignment.centerLeft,
                           shape: const RoundedRectangleBorder(),
                           collapsedShape: const RoundedRectangleBorder(),
                           title: Text(
                             f.$1,
-                            style: dm(14, weight: FontWeight.w600),
+                            style: dm(14, weight: FontWeight.w700, color: kInk),
                           ),
                           children: [
                             Text(
                               f.$2,
-                              style: dm(13, color: kInk, height: 1.45),
+                              style: dm(13, color: kMuted, height: 1.45),
                             ),
                           ],
                         ),
@@ -111,9 +118,14 @@ class HelpPage extends StatelessWidget {
 }
 
 class _Contact extends StatelessWidget {
-  const _Contact({required this.icon, required this.label});
+  const _Contact({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
   final IconData icon;
   final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -121,13 +133,21 @@ class _Contact extends StatelessWidget {
       onTap: () => toast(context, '$label support is not part of this demo'),
       padding: EdgeInsets.zero,
       child: SizedBox(
-        height: 84,
+        height: 88,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: kInk),
-            const SizedBox(height: 6),
-            Text(label, style: dm(13, weight: FontWeight.w600)),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 20),
+            ),
+            const SizedBox(height: Sp.x2),
+            Text(label, style: dm(13, weight: FontWeight.w700, color: kInk)),
           ],
         ),
       ),

@@ -33,7 +33,13 @@ class MyApp extends StatelessWidget {
       scaffoldMessengerKey: messengerKey,
       navigatorObservers: [_ClearMessages()],
       theme: buildTheme(),
-      builder: (context, child) => AuroraBackground(child: child!),
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: const TextScaler.linear(appFontScale)),
+          child: AuroraBackground(child: child!),
+        );
+      },
       home: const SplashPage(),
     );
   }

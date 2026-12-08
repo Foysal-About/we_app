@@ -19,7 +19,7 @@ class ReviewsPage extends StatelessWidget {
           final reviews = app.reviews;
           return GlassHeaderColumn(
             children: [
-              const PageHeader(title: 'My Reviews'),
+              const PageHeader(title: 'Feedback'),
               Expanded(
                 child: Stack(
                   children: [
@@ -29,9 +29,12 @@ class ReviewsPage extends StatelessWidget {
                         if (reviews.isEmpty) {
                           return Padding(
                             padding: EdgeInsets.only(top: inset),
-                            child: const EmptyState(
+                            child: const EmptyHero(
                               icon: Icons.rate_review_outlined,
-                              message: 'You have not reviewed anything yet.',
+                              title: 'No reviews yet',
+                              message:
+                                  'Share feedback on cement, bricks or geosynthetics you ordered.',
+                              iconColor: kWarning,
                             ),
                           );
                         }
@@ -43,6 +46,11 @@ class ReviewsPage extends StatelessWidget {
                             barBottom + 96,
                           ),
                           children: [
+                            const FormSectionHeader(
+                              title: 'My Reviews',
+                              subtitle:
+                                  'Your ratings across construction supplies.',
+                            ),
                             _Summary(reviews: reviews),
                             const SizedBox(height: Sp.x5),
                             Text(
@@ -63,17 +71,18 @@ class ReviewsPage extends StatelessWidget {
                         );
                       },
                     ),
-                    // Floating glass action bar.
                     Positioned(
                       left: Sp.x4,
                       right: Sp.x4,
                       bottom: barBottom,
                       child: GlassPanel(
                         radius: Rd.xl,
+                        opacity: 0.9,
                         child: Padding(
                           padding: const EdgeInsets.all(Sp.x3),
                           child: PrimaryButton(
                             label: 'Write a review',
+                            icon: Icons.edit_outlined,
                             color: kBrandGreen,
                             width: double.infinity,
                             onTap: () => _write(context),
@@ -103,12 +112,12 @@ class ReviewsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Product',
+              'Select product',
               style: dm(14, weight: FontWeight.w700, color: kInk),
             ),
             const SizedBox(height: Sp.x2),
             SizedBox(
-              height: 104,
+              height: 108,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 itemCount: products.length,
@@ -120,14 +129,16 @@ class ReviewsPage extends StatelessWidget {
                     onTap: () => setState(() => selected = p.id),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
-                      width: 92,
+                      width: 96,
                       padding: const EdgeInsets.all(Sp.x2),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: on
+                            ? kSoftGreen.withValues(alpha: 0.45)
+                            : kSurfaceMuted,
                         borderRadius: BorderRadius.circular(Rd.md),
                         border: Border.all(
-                          color: on ? kBrandGreen : Colors.transparent,
-                          width: 2,
+                          color: on ? kBrandGreen : kBorder,
+                          width: on ? 1.8 : 1,
                         ),
                       ),
                       child: Column(
@@ -144,8 +155,8 @@ class ReviewsPage extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: dm(
-                              12,
-                              weight: on ? FontWeight.w700 : FontWeight.w500,
+                              11,
+                              weight: on ? FontWeight.w700 : FontWeight.w600,
                               color: kInk,
                             ),
                           ),
@@ -166,9 +177,9 @@ class ReviewsPage extends StatelessWidget {
             ),
             const SizedBox(height: Sp.x4),
             WeTextField(label: 'Your review', controller: text, maxLines: 4),
-            const SizedBox(height: 18),
+            const SizedBox(height: Sp.x4),
             PrimaryButton(
-              label: 'Submit',
+              label: 'Submit review',
               color: kBrandGreen,
               width: double.infinity,
               onTap: () {
@@ -183,7 +194,6 @@ class ReviewsPage extends StatelessWidget {
   }
 }
 
-/// Average rating and a 5-to-1 star breakdown.
 class _Summary extends StatelessWidget {
   const _Summary({required this.reviews});
   final List<Review> reviews;
@@ -203,7 +213,12 @@ class _Summary extends StatelessWidget {
             children: [
               Text(
                 avg.toStringAsFixed(1),
-                style: urbanist(34, weight: FontWeight.w800, color: kInk),
+                style: urbanist(
+                  34,
+                  weight: FontWeight.w800,
+                  color: kInk,
+                  tabular: true,
+                ),
               ),
               const SizedBox(height: Sp.x1),
               StarRating(value: avg.round(), size: 16),
@@ -231,13 +246,14 @@ class _Summary extends StatelessWidget {
                               12,
                               weight: FontWeight.w600,
                               color: kMuted,
+                              tabular: true,
                             ),
                           ),
                         ),
                         const Icon(
                           Icons.star_rounded,
                           size: 14,
-                          color: kWarning,
+                          color: Color(0xFFF59E0B),
                         ),
                         const SizedBox(width: Sp.x2),
                         Expanded(
@@ -246,9 +262,9 @@ class _Summary extends StatelessWidget {
                             child: LinearProgressIndicator(
                               value: count(star) / n,
                               minHeight: 6,
-                              backgroundColor: kBarGrey,
+                              backgroundColor: kSurfaceMuted,
                               valueColor: const AlwaysStoppedAnimation(
-                                kWarning,
+                                Color(0xFFF59E0B),
                               ),
                             ),
                           ),
@@ -285,7 +301,7 @@ class _ReviewCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: kPanel,
+                  color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(Rd.md),
                 ),
                 child: ProductImage.of(p),
@@ -311,7 +327,7 @@ class _ReviewCard extends StatelessWidget {
           ),
           if (review.text.isNotEmpty) ...[
             const SizedBox(height: Sp.x3),
-            Text(review.text, style: dm(14, color: kInk)),
+            Text(review.text, style: dm(14, color: kInk, height: 1.4)),
           ],
         ],
       ),

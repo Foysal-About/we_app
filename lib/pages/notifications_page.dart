@@ -35,7 +35,7 @@ class NotificationsPage extends StatelessWidget {
           ];
           return GlassHeaderColumn(
             children: [
-              const PageHeader(title: 'Notifications'),
+              const PageHeader(title: 'Inbox'),
               Expanded(
                 child: items.isEmpty
                     ? Padding(
@@ -49,14 +49,22 @@ class NotificationsPage extends StatelessWidget {
                       )
                     : ListView.separated(
                         padding: EdgeInsets.fromLTRB(
-                          20,
+                          Sp.page,
                           PageHeader.heightOf(context) + Sp.x2,
-                          20,
-                          MediaQuery.paddingOf(context).bottom + 24,
+                          Sp.page,
+                          MediaQuery.paddingOf(context).bottom + Sp.x6,
                         ),
-                        itemCount: items.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) => _NoteTile(note: items[i]),
+                        itemCount: items.length + 1,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: Sp.x3),
+                        itemBuilder: (_, i) => i == 0
+                            ? const FormSectionHeader(
+                                title: 'Notifications',
+                                subtitle:
+                                    'Order updates and active promo alerts.',
+                                bottomSpacing: Sp.x1,
+                              )
+                            : _NoteTile(note: items[i - 1]),
                       ),
               ),
             ],
@@ -119,6 +127,7 @@ class _NoteTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SurfaceCard(
+      radius: Rd.lg,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -129,9 +138,9 @@ class _NoteTile extends StatelessWidget {
               color: note.color.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
-            child: Icon(note.icon, color: note.color),
+            child: Icon(note.icon, color: note.color, size: 22),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Sp.x3 + 2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -142,7 +151,7 @@ class _NoteTile extends StatelessWidget {
                     Flexible(
                       child: Text(
                         note.title,
-                        style: dm(14, weight: FontWeight.w700),
+                        style: dm(14, weight: FontWeight.w700, color: kInk),
                       ),
                     ),
                     const SizedBox(width: Sp.x2),
@@ -150,7 +159,10 @@ class _NoteTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(note.body, style: dm(12.5, color: kMuted, height: 1.35)),
+                Text(
+                  note.body,
+                  style: dm(13, color: kMuted, height: 1.4),
+                ),
               ],
             ),
           ),

@@ -15,16 +15,20 @@ class SettingsPage extends StatelessWidget {
         listenable: app,
         builder: (context, _) => GlassHeaderColumn(
           children: [
-            const PageHeader(title: 'Settings'),
+            const PageHeader(title: 'Preferences'),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
-                  20,
+                  Sp.page,
                   PageHeader.heightOf(context) + Sp.x2,
-                  20,
-                  24,
+                  Sp.page,
+                  MediaQuery.paddingOf(context).bottom + Sp.x6,
                 ),
                 children: [
+                  const FormSectionHeader(
+                    title: 'Settings',
+                    subtitle: 'Manage notifications, security & app preferences.',
+                  ),
                   const _Section('Notifications'),
                   _Switch(
                     title: 'Order updates',
@@ -38,15 +42,15 @@ class SettingsPage extends StatelessWidget {
                     value: app.notifyOffers,
                     onChanged: app.setNotifyOffers,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: Sp.x5),
                   const _Section('Account'),
                   _Tile(
-                    icon: Icons.lock_outline,
+                    icon: Icons.lock_outline_rounded,
                     title: 'Change password',
                     onTap: () => _changePassword(context),
                   ),
                   _Tile(
-                    icon: Icons.help_outline,
+                    icon: Icons.help_outline_rounded,
                     title: 'Help & support',
                     onTap: () => Navigator.of(
                       context,
@@ -60,10 +64,10 @@ class SettingsPage extends StatelessWidget {
                       'Terms & privacy are not part of this demo',
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: Sp.x5),
                   const _Section('About'),
-                  _Tile(
-                    icon: Icons.info_outline,
+                  const _Tile(
+                    icon: Icons.info_outline_rounded,
                     title: 'WE app',
                     trailing: 'Version 1.0.0',
                     onTap: null,
@@ -92,7 +96,7 @@ class SettingsPage extends StatelessWidget {
           ),
           const SizedBox(height: Sp.x3),
           WeTextField(label: 'New password', controller: next, obscure: true),
-          const SizedBox(height: 18),
+          const SizedBox(height: Sp.x4),
           Builder(
             builder: (ctx) => PrimaryButton(
               label: 'Update password',
@@ -116,10 +120,10 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 6, left: Sp.x1),
+    padding: const EdgeInsets.only(bottom: Sp.x2, left: Sp.x1),
     child: Text(
       text.toUpperCase(),
-      style: dm(11, weight: FontWeight.w700, color: kSubtle, spacing: 0.8),
+      style: AppText.sectionHeader(kSubtle),
     ),
   );
 }
@@ -140,15 +144,15 @@ class _Switch extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Sp.x2),
     child: SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x2, Sp.x2, Sp.x2),
+      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x3, Sp.x3),
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: dm(14, weight: FontWeight.w600)),
-                Text(subtitle, style: dm(11, color: kMuted)),
+                Text(title, style: dm(14, weight: FontWeight.w700, color: kInk)),
+                Text(subtitle, style: dm(12, color: kMuted)),
               ],
             ),
           ),
@@ -186,13 +190,17 @@ class _Tile extends StatelessWidget {
         height: 56,
         child: Row(
           children: [
-            Icon(icon, size: 22, color: kInk),
-            const SizedBox(width: 14),
+            Icon(icon, size: 21, color: kInk),
+            const SizedBox(width: Sp.x3 + 2),
             Expanded(
-              child: Text(title, style: dm(14, weight: FontWeight.w600)),
+              child: Text(
+                title,
+                style: dm(14, weight: FontWeight.w700, color: kInk),
+              ),
             ),
             if (trailing != null) Text(trailing!, style: dm(12, color: kMuted)),
-            if (onTap != null) const Icon(Icons.chevron_right, color: kSubtle),
+            if (onTap != null)
+              const Icon(Icons.chevron_right_rounded, color: kSubtle),
           ],
         ),
       ),

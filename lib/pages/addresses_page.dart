@@ -15,39 +15,43 @@ class AddressesPage extends StatelessWidget {
         listenable: app,
         builder: (context, _) => GlassHeaderColumn(
           children: [
-            const PageHeader(title: 'Shipping Addresses'),
+            const PageHeader(title: 'Delivery'),
             Expanded(
               child: app.addresses.isEmpty
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      // Offset so the content centres in the area below the bar.
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        const EmptyState(
-                          icon: Icons.location_off_outlined,
-                          message: 'No delivery addresses yet.',
-                        ),
-                        PrimaryButton(
-                          label: 'Add address',
-                          color: kBrandGreen,
-                          onTap: () => _edit(context, null),
-                        ),
-                        const SizedBox(height: 80),
-                      ],
+                  ? Padding(
+                      padding: EdgeInsets.only(
+                        top: PageHeader.heightOf(context),
+                      ),
+                      child: EmptyHero(
+                        icon: Icons.location_off_outlined,
+                        title: 'No addresses yet',
+                        message:
+                            'Add a delivery address for your construction site, office or home.',
+                        actionLabel: 'Add address',
+                        onAction: () => _edit(context, null),
+                        iconColor: kBrandGreen,
+                      ),
                     )
                   : ListView.separated(
                       padding: EdgeInsets.fromLTRB(
                         Sp.page,
-                        PageHeader.heightOf(context) + Sp.x1,
+                        PageHeader.heightOf(context) + Sp.x2,
                         Sp.page,
                         100,
                       ),
-                      itemCount: app.addresses.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 14),
-                      itemBuilder: (_, i) => _AddressTile(
-                        address: app.addresses[i],
-                        onEdit: () => _edit(context, app.addresses[i]),
-                      ),
+                      itemCount: app.addresses.length + 1,
+                      separatorBuilder: (_, _) => const SizedBox(height: Sp.x3),
+                      itemBuilder: (_, i) => i == 0
+                          ? const FormSectionHeader(
+                              title: 'Shipping Addresses',
+                              subtitle:
+                                  'Tap any saved address to set it as default.',
+                              bottomSpacing: Sp.x1,
+                            )
+                          : _AddressTile(
+                              address: app.addresses[i - 1],
+                              onEdit: () => _edit(context, app.addresses[i - 1]),
+                            ),
                     ),
             ),
           ],
@@ -58,13 +62,13 @@ class AddressesPage extends StatelessWidget {
         builder: (_, _) => app.addresses.isEmpty
             ? const SizedBox.shrink()
             : FloatingActionButton.extended(
-                backgroundColor: Colors.black,
+                backgroundColor: kInk,
                 foregroundColor: Colors.white,
                 onPressed: () => _edit(context, null),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Icons.add_rounded),
                 label: Text(
                   'Add address',
-                  style: dm(14, weight: FontWeight.w600, color: Colors.white),
+                  style: dm(14, weight: FontWeight.w700, color: Colors.white),
                 ),
               ),
       ),
@@ -86,7 +90,7 @@ class AddressesPage extends StatelessWidget {
             Wrap(
               spacing: 8,
               children: [
-                for (final l in const ['Home', 'Office', 'Other'])
+                for (final l in const ['Home', 'Office', 'Site', 'Other'])
                   ChoiceChip(
                     label: Text(l),
                     selected: label == l,
@@ -94,7 +98,7 @@ class AddressesPage extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: Sp.x4),
             WeTextField(label: 'Full name', controller: name),
             const SizedBox(height: Sp.x3),
             WeTextField(
@@ -104,7 +108,7 @@ class AddressesPage extends StatelessWidget {
             ),
             const SizedBox(height: Sp.x3),
             WeTextField(label: 'Address', controller: line, maxLines: 2),
-            const SizedBox(height: 18),
+            const SizedBox(height: Sp.x5),
             PrimaryButton(
               label: 'Save address',
               color: kBrandGreen,
@@ -143,24 +147,34 @@ class _AddressTile extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x4, Sp.x2, Sp.x3),
         decoration: BoxDecoration(
-          color: isDefault ? kSoftGreen.withValues(alpha: 0.5) : Colors.white,
+          color: isDefault ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
           borderRadius: BorderRadius.circular(Rd.lg),
           border: Border.all(
-            color: isDefault ? kBrandGreen : Colors.transparent,
-            width: 2,
+            color: isDefault ? kBrandGreen : kBorder,
+            width: isDefault ? 1.8 : 1,
           ),
-          boxShadow: isDefault ? null : Elev.card,
+          boxShadow: Elev.card,
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              address.label == 'Office'
-                  ? Icons.business_outlined
-                  : address.label == 'Home'
-                  ? Icons.home_outlined
-                  : Icons.place_outlined,
-              color: kInk,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: isDefault ? kSurface : kSurfaceMuted,
+                borderRadius: BorderRadius.circular(Rd.md),
+              ),
+              child: Icon(
+                address.label == 'Office'
+                    ? Icons.business_outlined
+                    : address.label == 'Home'
+                    ? Icons.home_outlined
+                    : address.label == 'Site'
+                    ? Icons.construction_outlined
+                    : Icons.place_outlined,
+                color: isDefault ? kBrandGreen : kInk,
+              ),
             ),
             const SizedBox(width: Sp.x3),
             Expanded(
@@ -171,7 +185,7 @@ class _AddressTile extends StatelessWidget {
                     children: [
                       Text(
                         address.label,
-                        style: dm(14, weight: FontWeight.w700),
+                        style: dm(14, weight: FontWeight.w700, color: kInk),
                       ),
                       if (isDefault) ...[
                         const SizedBox(width: Sp.x2),
@@ -182,13 +196,13 @@ class _AddressTile extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: kBrandGreen,
-                            borderRadius: BorderRadius.circular(Rd.xl),
+                            borderRadius: BorderRadius.circular(Rd.pill),
                           ),
                           child: Text(
                             'Default',
                             style: dm(
                               10,
-                              weight: FontWeight.w600,
+                              weight: FontWeight.w700,
                               color: Colors.white,
                             ),
                           ),
@@ -197,15 +211,22 @@ class _AddressTile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: Sp.x1),
-                  Text(
-                    [
-                      address.name,
-                      address.phone,
-                    ].where((s) => s.isNotEmpty).join(' · '),
-                    style: dm(12, color: kMuted),
-                  ),
+                  if (address.name.isNotEmpty || address.phone.isNotEmpty)
+                    Text(
+                      [
+                        address.name,
+                        address.phone,
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                      style: dm(12, color: kMuted),
+                    ),
                   if (address.line.isNotEmpty)
-                    Text(address.line, style: dm(13, height: 1.35)),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        address.line,
+                        style: dm(13, color: kInk, height: 1.35),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -214,12 +235,20 @@ class _AddressTile extends StatelessWidget {
                 IconButton(
                   tooltip: 'Edit',
                   onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined, size: 20),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    size: 19,
+                    color: kMuted,
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Delete',
                   onPressed: () => app.removeAddress(address.id),
-                  icon: const Icon(Icons.delete_outline, size: 20),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 19,
+                    color: kSubtle,
+                  ),
                 ),
               ],
             ),

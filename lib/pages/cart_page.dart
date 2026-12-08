@@ -28,8 +28,9 @@ class _CartPageState extends State<CartPage> {
     ).push(MaterialPageRoute(builder: (_) => const PaymentMethodPage()));
   }
 
-  void _applyPromo() {
-    final ok = app.applyPromo(_promo.text);
+  void _applyPromo([String? code]) {
+    final target = code ?? _promo.text;
+    final ok = app.applyPromo(target);
     _promo.clear();
     FocusScope.of(context).unfocus();
     toast(
@@ -57,7 +58,6 @@ class _CartPageState extends State<CartPage> {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    // Height of the floating glass tab bar this page sits above.
     final navHeight = 64 + (bottom < 12 ? 12.0 : bottom);
     return ListenableBuilder(
       listenable: app,
@@ -68,24 +68,42 @@ class _CartPageState extends State<CartPage> {
         return GlassHeaderColumn(
           children: [
             PageHeader(
-              title: 'Shopping Cart',
+              title: 'Cart',
               onBack: () => shellIndex.value = 0,
             ),
             const CheckoutSteps(current: 0),
             Expanded(
               child: items.isEmpty
-                  ? _Empty(onShop: () => shellIndex.value = 0)
+                  ? Builder(
+                      builder: (ctx) => Padding(
+                        padding: EdgeInsets.only(top: GlassTopInset.of(ctx)),
+                        child: EmptyHero(
+                          icon: Icons.shopping_bag_outlined,
+                          title: 'Your cart is empty',
+                          message:
+                              'Add cement, bricks or geosynthetics and they will show up here.',
+                          actionLabel: 'Start shopping',
+                          onAction: () => shellIndex.value = 0,
+                          iconColor: kBrandGreen,
+                        ),
+                      ),
+                    )
                   : Stack(
                       children: [
                         ListView(
                           padding: EdgeInsets.fromLTRB(
                             Sp.page,
-                            Sp.x3,
+                            Sp.x2,
                             Sp.page,
-                            navHeight + 120,
+                            navHeight + 124,
                           ),
                           children: [
                             const GlassInsetSpacer(),
+                            const FormSectionHeader(
+                              title: 'Shopping Cart',
+                              subtitle:
+                                  'Review your materials or apply a promo code before checkout.',
+                            ),
                             _CountRow(count: app.cartCount),
                             if (app.discount > 0) ...[
                               const SizedBox(height: Sp.x3),
@@ -111,7 +129,7 @@ class _CartPageState extends State<CartPage> {
                                       ),
                                     ),
                                     child: const Icon(
-                                      Icons.delete_outline,
+                                      Icons.delete_outline_rounded,
                                       color: Colors.white,
                                     ),
                                   ),
@@ -126,20 +144,21 @@ class _CartPageState extends State<CartPage> {
                             _PromoCard(
                               controller: _promo,
                               code: app.promoCode,
-                              onApply: _applyPromo,
+                              onApply: () => _applyPromo(),
+                              onQuickApply: _applyPromo,
                               onClear: app.clearPromo,
                             ),
                             const SizedBox(height: Sp.x4),
                             const _Summary(),
                           ],
                         ),
-                        // Sticky checkout bar above the tab bar.
                         Positioned(
                           left: Sp.x4,
                           right: Sp.x4,
                           bottom: navHeight + Sp.x2,
                           child: GlassPanel(
                             radius: Rd.xl,
+                            opacity: 0.9,
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(
                                 Sp.x5,
@@ -149,25 +168,38 @@ class _CartPageState extends State<CartPage> {
                               ),
                               child: Row(
                                 children: [
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Total · ${app.cartCount} ${app.cartCount == 1 ? 'item' : 'items'}',
-                                        style: dm(12, color: kMuted),
-                                      ),
-                                      Text(
-                                        money(app.total),
-                                        style: urbanist(
-                                          20,
-                                          weight: FontWeight.w800,
-                                          color: kInk,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Total · ${app.cartCount} ${app.cartCount == 1 ? 'item' : 'items'}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: dm(
+                                            12,
+                                            weight: FontWeight.w600,
+                                            color: kMuted,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          alignment: Alignment.centerLeft,
+                                          child: Text(
+                                            money(app.total),
+                                            style: urbanist(
+                                              20,
+                                              weight: FontWeight.w800,
+                                              color: kInk,
+                                              tabular: true,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: Sp.x3),
                                   PrimaryButton(
                                     label: 'Place Order',
                                     color: kBrandGreen,
@@ -188,61 +220,6 @@ class _CartPageState extends State<CartPage> {
   }
 }
 
-class _Empty extends StatelessWidget {
-  const _Empty({required this.onShop});
-  final VoidCallback onShop;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          Sp.x8,
-          Sp.x8 + GlassTopInset.of(context),
-          Sp.x8,
-          Sp.x8,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 120,
-              height: 120,
-              decoration: const BoxDecoration(
-                color: kPanel,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.shopping_bag_outlined,
-                size: 52,
-                color: kAccent,
-              ),
-            ),
-            const SizedBox(height: Sp.x6),
-            Text(
-              'Your cart is empty',
-              style: urbanist(22, weight: FontWeight.w800, color: kInk),
-            ),
-            const SizedBox(height: Sp.x2),
-            Text(
-              'Add cement, bricks or geosynthetics and they will show up here.',
-              textAlign: TextAlign.center,
-              style: dm(14, color: kMuted),
-            ),
-            const SizedBox(height: Sp.x6),
-            PrimaryButton(
-              label: 'Start shopping',
-              color: kBrandGreen,
-              onTap: onShop,
-            ),
-            const SizedBox(height: 120),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _CountRow extends StatelessWidget {
   const _CountRow({required this.count});
   final int count;
@@ -250,11 +227,15 @@ class _CountRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Text(
-        '$count ${count == 1 ? 'item' : 'items'}',
-        style: dm(14, weight: FontWeight.w600, color: kMuted),
+      Expanded(
+        child: Text(
+          '$count ${count == 1 ? 'item' : 'items'} in cart',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: dm(13, weight: FontWeight.w700, color: kMuted),
+        ),
       ),
-      const Spacer(),
+      const SizedBox(width: Sp.x2),
       const Icon(Icons.swipe_left_alt_rounded, size: 16, color: kSubtle),
       const SizedBox(width: Sp.x1),
       Text('Swipe to remove', style: dm(12, color: kSubtle)),
@@ -272,10 +253,11 @@ class _SavingBanner extends StatelessWidget {
     decoration: BoxDecoration(
       color: kSoftGreen,
       borderRadius: BorderRadius.circular(Rd.lg),
+      border: Border.all(color: kBrandGreen.withValues(alpha: 0.2)),
     ),
     child: Row(
       children: [
-        const Icon(Icons.savings_outlined, color: kBuyGreen),
+        const Icon(Icons.savings_outlined, color: kBuyGreen, size: 20),
         const SizedBox(width: Sp.x3),
         Expanded(
           child: Text.rich(
@@ -283,15 +265,20 @@ class _SavingBanner extends StatelessWidget {
               children: [
                 TextSpan(
                   text: 'You are saving ',
-                  style: dm(14, color: kBuyGreen),
+                  style: dm(13, weight: FontWeight.w500, color: kBuyGreen),
                 ),
                 TextSpan(
                   text: money(amount),
-                  style: dm(14, weight: FontWeight.w800, color: kBuyGreen),
+                  style: dm(
+                    13,
+                    weight: FontWeight.w800,
+                    color: kBuyGreen,
+                    tabular: true,
+                  ),
                 ),
                 TextSpan(
                   text: ' on this order',
-                  style: dm(14, color: kBuyGreen),
+                  style: dm(13, weight: FontWeight.w500, color: kBuyGreen),
                 ),
               ],
             ),
@@ -326,10 +313,12 @@ class _CartCard extends StatelessWidget {
         children: [
           Container(
             clipBehavior: Clip.antiAlias,
-            width: 88,
-            height: 88,
+            width: 86,
+            height: 86,
             decoration: BoxDecoration(
-              color: kPanel,
+              color: product.photo
+                  ? kSurfaceMuted
+                  : product.tint.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(Rd.md),
             ),
             child: ProductImage.of(product),
@@ -346,7 +335,7 @@ class _CartCard extends StatelessWidget {
                         product.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: dm(14, weight: FontWeight.w700, color: kInk),
+                        style: urbanist(15, weight: FontWeight.w700, color: kInk),
                       ),
                     ),
                     IconButton(
@@ -354,13 +343,13 @@ class _CartCard extends StatelessWidget {
                       onPressed: onRemove,
                       visualDensity: VisualDensity.compact,
                       constraints: const BoxConstraints(
-                        minWidth: Sp.controlCompact,
-                        minHeight: Sp.controlCompact,
+                        minWidth: 32,
+                        minHeight: 32,
                       ),
                       padding: EdgeInsets.zero,
                       icon: const Icon(
-                        Icons.delete_outline,
-                        size: 20,
+                        Icons.delete_outline_rounded,
+                        size: 19,
                         color: kSubtle,
                       ),
                     ),
@@ -369,8 +358,13 @@ class _CartCard extends StatelessWidget {
                 Text(brand, style: dm(12, color: kMuted)),
                 const SizedBox(height: 2),
                 Text(
-                  '${money(product.price)} / ${product.unit}',
-                  style: dm(12, weight: FontWeight.w600, color: kBuyGreen),
+                  '${moneyCompact(product.price)} / ${product.unit}',
+                  style: dm(
+                    12,
+                    weight: FontWeight.w700,
+                    color: kBuyGreen,
+                    tabular: true,
+                  ),
                 ),
                 const SizedBox(height: Sp.x2),
                 Row(
@@ -382,7 +376,12 @@ class _CartCard extends StatelessWidget {
                     const Spacer(),
                     Text(
                       money(product.price * qty),
-                      style: urbanist(16, weight: FontWeight.w800, color: kInk),
+                      style: urbanist(
+                        17,
+                        weight: FontWeight.w800,
+                        color: kInk,
+                        tabular: true,
+                      ),
                     ),
                   ],
                 ),
@@ -406,32 +405,35 @@ class _MiniQty extends StatelessWidget {
       tooltip: tip,
       onPressed: f,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(
-        minWidth: Sp.controlCompact,
-        minHeight: Sp.controlCompact,
-      ),
-      icon: Icon(i, size: 18, color: kInk),
+      constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+      padding: EdgeInsets.zero,
+      icon: Icon(i, size: 17, color: kInk),
     );
     return Container(
       decoration: BoxDecoration(
-        color: kPanel,
+        color: kSurfaceMuted,
         borderRadius: BorderRadius.circular(Rd.pill),
-        border: Border.all(color: kBarGrey),
+        border: Border.all(color: kBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          btn(Icons.remove, 'Decrease', () => onChanged(qty - 1)),
+          btn(Icons.remove_rounded, 'Decrease', () => onChanged(qty - 1)),
           SizedBox(
-            width: 28,
+            width: 26,
             child: Center(
               child: Text(
                 '$qty',
-                style: dm(14, weight: FontWeight.w800, color: kInk),
+                style: dm(
+                  14,
+                  weight: FontWeight.w800,
+                  color: kInk,
+                  tabular: true,
+                ),
               ),
             ),
           ),
-          btn(Icons.add, 'Increase', () => onChanged(qty + 1)),
+          btn(Icons.add_rounded, 'Increase', () => onChanged(qty + 1)),
         ],
       ),
     );
@@ -443,61 +445,102 @@ class _PromoCard extends StatelessWidget {
     required this.controller,
     required this.code,
     required this.onApply,
+    required this.onQuickApply,
     required this.onClear,
   });
   final TextEditingController controller;
   final String? code;
   final VoidCallback onApply;
+  final ValueChanged<String> onQuickApply;
   final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final applied = code != null;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
-      decoration: BoxDecoration(
-        color: applied ? kSoftGreen : kPanel,
-        borderRadius: BorderRadius.circular(Rd.lg),
-        border: Border.all(color: applied ? Colors.transparent : kBarGrey),
-      ),
-      child: Row(
+    return SurfaceCard(
+      color: applied ? kSoftGreen : kSurface,
+      borderColor: applied ? kBrandGreen.withValues(alpha: 0.3) : kBorder,
+      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x2, Sp.x2, Sp.x2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            Icons.local_offer_outlined,
-            size: 20,
-            color: applied ? kBuyGreen : kMuted,
-          ),
-          const SizedBox(width: Sp.x3),
-          Expanded(
-            child: applied
-                ? Text(
-                    '$code applied',
-                    style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
-                  )
-                : TextField(
-                    controller: controller,
-                    textCapitalization: TextCapitalization.characters,
-                    onSubmitted: (_) => onApply(),
-                    style: dm(14, weight: FontWeight.w600, color: kInk),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      hintText: 'Have a promo code?',
-                      hintStyle: dm(14, color: kSubtle),
-                    ),
+          Row(
+            children: [
+              Icon(
+                Icons.local_offer_outlined,
+                size: 20,
+                color: applied ? kBuyGreen : kMuted,
+              ),
+              const SizedBox(width: Sp.x3),
+              Expanded(
+                child: applied
+                    ? Text(
+                        '$code applied',
+                        style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
+                      )
+                    : TextField(
+                        controller: controller,
+                        textCapitalization: TextCapitalization.characters,
+                        onSubmitted: (_) => onApply(),
+                        style: dm(14, weight: FontWeight.w600, color: kInk),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          hintText: 'Enter promo code',
+                          hintStyle: dm(14, color: kSubtle),
+                        ),
+                      ),
+              ),
+              if (applied)
+                IconButton(
+                  tooltip: 'Remove code',
+                  onPressed: onClear,
+                  icon: const Icon(
+                    Icons.close_rounded,
+                    size: 20,
+                    color: kBuyGreen,
                   ),
+                )
+              else
+                TextButton(
+                  onPressed: onApply,
+                  child: Text(
+                    'Apply',
+                    style: dm(14, weight: FontWeight.w700, color: kBrandGreen),
+                  ),
+                ),
+            ],
           ),
-          if (applied)
-            IconButton(
-              tooltip: 'Remove code',
-              onPressed: onClear,
-              icon: const Icon(Icons.close, size: 20, color: kBuyGreen),
-            )
-          else
-            TextButton(
-              onPressed: onApply,
-              child: Text(
-                'Apply',
-                style: dm(14, weight: FontWeight.w700, color: kBrandGreen),
+          if (!applied)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Sp.x1),
+              child: Wrap(
+                spacing: Sp.x2,
+                children: [
+                  for (final c in const ['WELCOME10', 'BUILD5'])
+                    GestureDetector(
+                      onTap: () => onQuickApply(c),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Sp.x2 + 2,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: kSurfaceMuted,
+                          borderRadius: BorderRadius.circular(Rd.pill),
+                          border: Border.all(color: kBorder),
+                        ),
+                        child: Text(
+                          'Tap to use $c',
+                          style: dm(
+                            11,
+                            weight: FontWeight.w700,
+                            color: kBrandGreen,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
         ],
@@ -511,7 +554,6 @@ class _Summary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Sits in the page ListView, which already gives it the full width.
     return SurfaceCard(
       padding: const EdgeInsets.all(Sp.x5),
       radius: Rd.xl,
@@ -530,11 +572,11 @@ class _Summary extends StatelessWidget {
               '-${money(app.discount)}',
               color: kBuyGreen,
             ),
-          _Line('Delivery', 'Free', color: kBuyGreen),
+          const _Line('Delivery', 'Free', color: kBuyGreen),
           _Line('Estimated delivery', deliveryEta()),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: Sp.x3),
-            child: Divider(color: kBarGrey),
+            child: Divider(),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -545,7 +587,12 @@ class _Summary extends StatelessWidget {
               ),
               Text(
                 money(app.total),
-                style: urbanist(22, weight: FontWeight.w800, color: kInk),
+                style: urbanist(
+                  22,
+                  weight: FontWeight.w800,
+                  color: kInk,
+                  tabular: true,
+                ),
               ),
             ],
           ),
@@ -565,12 +612,19 @@ class _Line extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: Sp.x1),
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: dm(14, color: kMuted)),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: dm(14, color: kMuted),
+          ),
+        ),
+        const SizedBox(width: Sp.x2),
         Text(
           value,
-          style: dm(14, weight: FontWeight.w700, color: color),
+          style: dm(14, weight: FontWeight.w700, color: color, tabular: true),
         ),
       ],
     ),

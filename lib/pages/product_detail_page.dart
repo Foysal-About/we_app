@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
@@ -62,7 +63,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         SnackBar(
           content: Text('$_qty × ${_p.name} added to cart'),
           duration: const Duration(milliseconds: 1600),
-          // Keep the message clear of the action bar.
           margin: EdgeInsets.fromLTRB(
             Sp.page,
             0,
@@ -71,12 +71,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ),
       );
-  }
-
-  void _buyNow() {
-    app.addToCart(_p.id, _qty);
-    shellIndex.value = 2;
-    Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   void _zoom() {
@@ -105,10 +99,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 tooltip: 'Close',
                 onPressed: () => Navigator.of(ctx).pop(),
                 style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.8),
+                  backgroundColor: Colors.white.withValues(alpha: 0.9),
                   foregroundColor: kInk,
                 ),
-                icon: const Icon(Icons.close),
+                icon: const Icon(Icons.close_rounded),
               ),
             ),
             Positioned(
@@ -116,7 +110,20 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               left: 0,
               right: 0,
               child: Center(
-                child: Text('Pinch to zoom', style: dm(12, color: kMuted)),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Sp.x4,
+                    vertical: Sp.x2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(Rd.pill),
+                  ),
+                  child: Text(
+                    'Pinch to zoom',
+                    style: dm(12, weight: FontWeight.w600, color: kInk),
+                  ),
+                ),
               ),
             ),
           ],
@@ -166,7 +173,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 right: Sp.page,
                 child: _topBar(p),
               ),
-              // iOS sheet grabber.
               Positioned(
                 top: top + 6,
                 left: 0,
@@ -174,10 +180,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: IgnorePointer(
                   child: Center(
                     child: Container(
-                      width: 40,
-                      height: 5,
+                      width: 100,
+                      height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.18),
+                        color: kMuted.withValues(alpha: 0.32),
                         borderRadius: BorderRadius.circular(Rd.pill),
                       ),
                     ),
@@ -202,24 +208,28 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Widget _hero(Product p, double top) {
     final sibs = _siblings;
     final thumbs = p.images.length > 1;
-    final base = thumbs ? 104.0 : 44.0;
+    final base = thumbs ? 104.0 : 28.0;
     return SizedBox(
-      height: top + (p.images.length > 1 ? 450 : 380),
+      height: top + (thumbs ? 430 : 350),
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Soft stage behind cut-out products (photos fill the hero instead).
           if (!p.photo)
             Container(
-              width: 300,
-              height: 300,
-              margin: EdgeInsets.only(top: top + 16),
+              width: 280,
+              height: 280,
+              margin: EdgeInsets.only(top: top + 10),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.5),
+                color: Colors.white.withValues(alpha: 0.65),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 30,
+                  ),
+                ],
               ),
             ),
-          // The picture drifts up and fades a little as the page scrolls.
           AnimatedBuilder(
             animation: _scroll,
             builder: (context, child) {
@@ -228,7 +238,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   : 0.0;
               return Transform.translate(
                 offset: Offset(0, off * 0.35),
-                child: Opacity(opacity: 1 - off / 480, child: child),
+                child: Opacity(
+                  opacity: (1 - off / 460).clamp(0.0, 1.0),
+                  child: child,
+                ),
               );
             },
             child: PageView.builder(
@@ -245,15 +258,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     padding: photo
                         ? EdgeInsets.fromLTRB(
                             Sp.page,
-                            top + 72,
+                            top + 68,
                             Sp.page,
-                            thumbs ? 104 : 64,
+                            thumbs ? 104 : 52,
                           )
                         : EdgeInsets.fromLTRB(
                             Sp.x12 + Sp.x3,
-                            top + 64,
+                            top + 60,
                             Sp.x12 + Sp.x3,
-                            thumbs ? 96 : 56,
+                            thumbs ? 96 : 44,
                           ),
                     child: photo
                         ? DecoratedBox(
@@ -281,11 +294,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           if (sibs.length > 1) ...[
             Positioned(
               left: Sp.x2,
-              child: _Arrow(Icons.chevron_left, () => _step(-1)),
+              child: _Arrow(Icons.chevron_left_rounded, () => _step(-1)),
             ),
             Positioned(
               right: Sp.x2,
-              child: _Arrow(Icons.chevron_right, () => _step(1)),
+              child: _Arrow(Icons.chevron_right_rounded, () => _step(1)),
             ),
           ],
           if (thumbs)
@@ -298,7 +311,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 index: _idx,
                 onPick: (i) => _pages.animateToPage(
                   i,
-                  duration: const Duration(milliseconds: 320),
+                  duration: const Duration(milliseconds: 300),
                   curve: Curves.easeOutCubic,
                 ),
               ),
@@ -310,30 +323,56 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Sp.x3,
-                  vertical: Sp.x1,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: kBuyGreen,
+                  color: kAccent,
                   borderRadius: BorderRadius.circular(Rd.pill),
+                  boxShadow: Elev.card,
                 ),
                 child: Text(
                   '${p.savingPercent}% OFF',
-                  style: dm(12, weight: FontWeight.w800, color: Colors.white),
+                  style: dm(
+                    12,
+                    weight: FontWeight.w800,
+                    color: Colors.white,
+                    tabular: true,
+                  ),
                 ),
               ),
             ),
           Positioned(
             right: Sp.page,
             bottom: base,
-            child: Row(
-              children: [
-                const Icon(Icons.zoom_in, size: 18, color: kMuted),
-                const SizedBox(width: Sp.x1),
-                Text(
-                  thumbs ? '${_idx + 1} / ${p.images.length}' : 'Tap to zoom',
-                  style: dm(12, color: kMuted),
+            child: GestureDetector(
+              onTap: _zoom,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Sp.x3,
+                  vertical: 5,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.88),
+                  borderRadius: BorderRadius.circular(Rd.pill),
+                  border: Border.all(color: kBorder),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.zoom_in_rounded, size: 16, color: kInk),
+                    const SizedBox(width: 4),
+                    Text(
+                      thumbs ? '${_idx + 1}/${p.images.length}' : 'Zoom',
+                      style: dm(
+                        11,
+                        weight: FontWeight.w700,
+                        color: kInk,
+                        tabular: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
@@ -345,16 +384,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Row(
       children: [
         _GlassButton(
-          icon: Icons.keyboard_arrow_down_rounded,
+          icon: Icons.arrow_back_rounded,
           label: 'Back',
           onTap: () => Navigator.of(context).pop(),
         ),
         const Spacer(),
         _GlassButton(
-          icon: app.isFavorite(p.id) ? Icons.favorite : Icons.favorite_border,
+          icon: app.isFavorite(p.id)
+              ? Icons.favorite_rounded
+              : Icons.favorite_border_rounded,
           iconColor: app.isFavorite(p.id) ? kFavorite : kInk,
           label: 'Favourite',
-          onTap: () => app.toggleFavorite(p.id),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            app.toggleFavorite(p.id);
+          },
         ),
         const SizedBox(width: Sp.x2),
         _GlassButton(
@@ -373,11 +417,21 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   // ----------------------------------------------------------------- panel
 
   Widget _panel(Product p, List<Review> reviews, double avg, double bottom) {
-    return GlassBox(
+    final saving = p.oldPrice == null ? null : (p.oldPrice! - p.price);
+    return Container(
       width: double.infinity,
-      radius: Rd.xxl,
-      opacity: 0.6,
-      padding: EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, 120 + bottom),
+      padding: EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, 128 + bottom),
+      decoration: const BoxDecoration(
+        color: kSurface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 24,
+            offset: Offset(0, -6),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -385,69 +439,138 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             spacing: Sp.x2,
             runSpacing: Sp.x2,
             children: [
-              _Tag(Icons.verified_outlined, _brandName(p), kBeige, kInk),
+              _Tag(
+                Icons.verified_outlined,
+                _brandName(p),
+                kSurfaceMuted,
+                kInk,
+              ),
               const _Tag(
-                Icons.check_circle_outline,
+                Icons.check_circle_outline_rounded,
                 'In stock',
                 kSoftGreen,
                 kBuyGreen,
               ),
+              _Tag(Icons.category_outlined, p.category, kSurfaceMuted, kMuted),
             ],
           ),
           const SizedBox(height: Sp.x3),
-          Text(
-            p.name,
-            style: urbanist(26, weight: FontWeight.w800, color: kInk),
-          ),
+          Text(p.name, style: AppText.formTitle(kInk)),
           const SizedBox(height: Sp.x2),
           Row(
             children: [
-              StarRating(value: avg == 0 ? 4 : avg.round(), size: 18),
+              StarRating(value: avg == 0 ? 5 : avg.round(), size: 18),
               const SizedBox(width: Sp.x2),
               Text(
                 reviews.isEmpty
                     ? 'No reviews yet'
                     : '${avg.toStringAsFixed(1)} · ${reviews.length} ${reviews.length == 1 ? 'review' : 'reviews'}',
-                style: dm(12, color: kMuted),
+                style: dm(13, weight: FontWeight.w500, color: kMuted),
               ),
             ],
           ),
           const SizedBox(height: Sp.x4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                money(p.price),
-                style: urbanist(
-                  26,
-                  weight: FontWeight.w800,
-                  color: p.oldPrice != null ? kBuyGreen : kInk,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: Sp.x1, bottom: 3),
-                child: Text('/ ${p.unit}', style: dm(14, color: kMuted)),
-              ),
-              if (p.oldPrice != null) ...[
-                const SizedBox(width: Sp.x3),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(
-                    money(p.oldPrice!),
-                    style: dm(
-                      14,
-                      color: kSubtle,
-                    ).copyWith(decoration: TextDecoration.lineThrough),
+          Container(
+            padding: const EdgeInsets.all(Sp.x4),
+            decoration: BoxDecoration(
+              color: kSurfaceMuted,
+              borderRadius: BorderRadius.circular(Rd.lg),
+              border: Border.all(color: kBorder),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            money(p.price),
+                            style: AppText.price(
+                              26,
+                              color: p.oldPrice != null ? kBuyGreen : kInk,
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(left: Sp.x1),
+                            child: Text(
+                              '/ ${p.unit}',
+                              style: dm(
+                                13,
+                                weight: FontWeight.w600,
+                                color: kMuted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (p.oldPrice != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Text(
+                              money(p.oldPrice!),
+                              style: dm(
+                                13,
+                                color: kSubtle,
+                                tabular: true,
+                              ).copyWith(
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+                            const SizedBox(width: Sp.x2),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: kSoftGreen,
+                                borderRadius: BorderRadius.circular(Rd.pill),
+                              ),
+                              child: Text(
+                                'Save ${moneyCompact(saving!)}',
+                                style: dm(
+                                  11,
+                                  weight: FontWeight.w800,
+                                  color: kBuyGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 ),
+                if (_qty > 1)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('Subtotal', style: dm(11, color: kMuted)),
+                      Text(
+                        moneyCompact(p.price * _qty),
+                        style: urbanist(
+                          18,
+                          weight: FontWeight.w800,
+                          color: kBrandGreen,
+                          tabular: true,
+                        ),
+                      ),
+                    ],
+                  ),
               ],
-            ],
+            ),
           ),
           if (p.demo) ...[
             const SizedBox(height: Sp.x2),
             Row(
               children: [
-                const Icon(Icons.info_outline, size: 14, color: kSubtle),
+                const Icon(Icons.info_outline, size: 15, color: kSubtle),
                 const SizedBox(width: Sp.x1),
                 Expanded(
                   child: Text(
@@ -458,47 +581,57 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ],
             ),
           ],
-          const SizedBox(height: Sp.x5),
+          const SizedBox(height: Sp.x4),
           _deliveryCard(),
           const SizedBox(height: Sp.x6),
           _title('Features'),
           for (final f in p.features)
             Padding(
-              padding: const EdgeInsets.only(bottom: Sp.x2),
+              padding: const EdgeInsets.only(bottom: Sp.x3),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 3, right: Sp.x3),
-                    child: Icon(
-                      Icons.check_circle,
-                      size: 18,
-                      color: kBrandGreen,
+                  Container(
+                    width: 22,
+                    height: 22,
+                    margin: const EdgeInsets.only(top: 1, right: Sp.x3),
+                    decoration: const BoxDecoration(
+                      color: kSoftGreen,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 14,
+                      color: kBuyGreen,
                     ),
                   ),
                   Expanded(
-                    child: Text(f, style: dm(14, color: kInk)),
+                    child: Text(
+                      f,
+                      style: dm(14, color: kInk, height: 1.45),
+                    ),
                   ),
                 ],
               ),
             ),
-          const SizedBox(height: Sp.x6),
+          const SizedBox(height: Sp.x5),
           _title('Specifications'),
           LayoutBuilder(
             builder: (context, c) {
               final w = (c.maxWidth - Sp.x3) / 2;
-              final specs = <(String, String)>[
-                ('Brand', _brandName(p)),
-                ('Category', p.category),
-                if (p.size != null) ('Size', p.size!),
-                ('Sold per', p.unit),
+              final specs = <(IconData, String, String)>[
+                (Icons.business_outlined, 'Brand', _brandName(p)),
+                (Icons.category_outlined, 'Category', p.category),
+                if (p.size != null)
+                  (Icons.straighten_rounded, 'Size', p.size!),
+                (Icons.inventory_2_outlined, 'Sold per', p.unit),
               ];
               return Wrap(
                 spacing: Sp.x3,
                 runSpacing: Sp.x3,
                 children: [
                   for (final s in specs)
-                    _Spec(width: w, label: s.$1, value: s.$2),
+                    _Spec(width: w, icon: s.$1, label: s.$2, value: s.$3),
                 ],
               );
             },
@@ -508,7 +641,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           const SizedBox(height: Sp.x6),
           _title('You may also like'),
           SizedBox(
-            height: 150,
+            height: 162,
             child: ListView(
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
@@ -527,8 +660,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return Container(
       padding: const EdgeInsets.all(Sp.x4),
       decoration: BoxDecoration(
-        color: kPanel,
+        color: kSoftGreen.withValues(alpha: 0.45),
         borderRadius: BorderRadius.circular(Rd.lg),
+        border: Border.all(color: kBrandGreen.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
@@ -536,7 +670,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             width: 44,
             height: 44,
             decoration: const BoxDecoration(
-              color: kSoftGreen,
+              color: kSurface,
               shape: BoxShape.circle,
             ),
             child: const Icon(
@@ -549,10 +683,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Free delivery', style: dm(14, weight: FontWeight.w700)),
                 Text(
-                  'Estimated by ${deliveryEta()}',
-                  style: dm(12, color: kMuted),
+                  'Free factory-direct delivery',
+                  style: dm(14, weight: FontWeight.w700, color: kInk),
+                ),
+                Text(
+                  'Estimated arrival by ${deliveryEta()}',
+                  style: dm(12, weight: FontWeight.w600, color: kBuyGreen),
                 ),
               ],
             ),
@@ -575,7 +712,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ).push(MaterialPageRoute(builder: (_) => const ReviewsPage())),
               child: Text(
                 'Write a review',
-                style: dm(12, weight: FontWeight.w700, color: kBrandGreen),
+                style: dm(13, weight: FontWeight.w700, color: kBrandGreen),
               ),
             ),
           ],
@@ -586,8 +723,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             width: double.infinity,
             padding: const EdgeInsets.all(Sp.x4),
             decoration: BoxDecoration(
-              color: kPanel,
+              color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
+              border: Border.all(color: kBorder),
             ),
             child: Text(
               'No reviews yet. Be the first to share what you think.',
@@ -599,7 +737,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             children: [
               Text(
                 avg.toStringAsFixed(1),
-                style: urbanist(34, weight: FontWeight.w800),
+                style: urbanist(34, weight: FontWeight.w800, tabular: true),
               ),
               const SizedBox(width: Sp.x3),
               Column(
@@ -621,8 +759,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               margin: const EdgeInsets.only(bottom: Sp.x3),
               padding: const EdgeInsets.all(Sp.x4),
               decoration: BoxDecoration(
-                color: kPanel,
+                color: kSurfaceMuted,
                 borderRadius: BorderRadius.circular(Rd.lg),
+                border: Border.all(color: kBorder),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -636,7 +775,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                   if (r.text.isNotEmpty) ...[
                     const SizedBox(height: Sp.x2),
-                    Text(r.text, style: dm(14, color: kInk)),
+                    Text(r.text, style: dm(14, color: kInk, height: 1.4)),
                   ],
                 ],
               ),
@@ -659,41 +798,57 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Widget _actionBar(Product p) {
     return GlassPanel(
       radius: Rd.xl,
+      opacity: 0.9,
       child: Padding(
         padding: const EdgeInsets.all(Sp.x3),
         child: Row(
           children: [
             _QtyPill(value: _qty, onChanged: (v) => setState(() => _qty = v)),
-            const SizedBox(width: Sp.x2),
-            SizedBox(
-              width: Sp.control,
-              child: Semantics(
-                button: true,
-                label: 'Add to cart',
-                child: _ActionButton(
-                  color: kBrown,
-                  onTap: _addToCart,
-                  child: const Center(
-                    child: Icon(
-                      Icons.add_shopping_cart,
-                      color: Colors.white,
-                      size: 20,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Sp.x2),
+            const SizedBox(width: Sp.x3),
             Expanded(
               child: _ActionButton(
-                color: kBuyGreen,
-                onTap: _buyNow,
-                child: Center(
-                  child: Text(
-                    'Buy · ${money(p.price * _qty)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: dm(14, weight: FontWeight.w700, color: Colors.white),
+                color: kBrandGreen,
+                onTap: _addToCart,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.add_shopping_cart_rounded,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      const SizedBox(width: Sp.x2),
+                      Text(
+                        'Add to cart',
+                        style: dm(
+                          14,
+                          weight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: Sp.x2),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Sp.x2,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(Rd.pill),
+                        ),
+                        child: Text(
+                          moneyCompact(p.price * _qty),
+                          style: dm(
+                            12,
+                            weight: FontWeight.w800,
+                            color: Colors.white,
+                            tabular: true,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -727,22 +882,24 @@ class _GlassButton extends StatelessWidget {
       button: true,
       label: label,
       child: Tappable(
+        pressedScale: 0.90,
         onTap: onTap,
         child: SizedBox(
-          width: Sp.control,
-          height: Sp.control,
+          width: 38,
+          height: 38,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              GlassPanel(
-                radius: Rd.pill,
-                blur: 12,
-                opacity: 0.6,
-                child: SizedBox(
-                  width: Sp.control,
-                  height: Sp.control,
-                  child: Icon(icon, size: 22, color: iconColor),
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.90),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: kInk.withValues(alpha: 0.12)),
+                  boxShadow: Elev.card,
                 ),
+                child: Icon(icon, size: 20, color: iconColor),
               ),
               if (badge > 0)
                 Positioned(
@@ -751,19 +908,20 @@ class _GlassButton extends StatelessWidget {
                   child: Container(
                     height: 18,
                     constraints: const BoxConstraints(minWidth: 18),
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: kAccent,
+                      color: kBrandGreen,
                       borderRadius: BorderRadius.circular(Rd.pill),
                       border: Border.all(color: Colors.white, width: 1.5),
                     ),
                     child: Text(
                       badge > 99 ? '99+' : '$badge',
                       style: dm(
-                        12,
-                        weight: FontWeight.w700,
+                        10,
+                        weight: FontWeight.w800,
                         color: Colors.white,
+                        tabular: true,
                       ),
                     ),
                   ),
@@ -793,7 +951,7 @@ class _Tag extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: fg),
+        Icon(icon, size: 15, color: fg),
         const SizedBox(width: Sp.x1),
         Text(
           label,
@@ -805,26 +963,41 @@ class _Tag extends StatelessWidget {
 }
 
 class _Spec extends StatelessWidget {
-  const _Spec({required this.width, required this.label, required this.value});
+  const _Spec({
+    required this.width,
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
   final double width;
+  final IconData icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) => Container(
     width: width,
-    padding: const EdgeInsets.all(Sp.x4),
+    padding: const EdgeInsets.all(Sp.x3 + 2),
     decoration: BoxDecoration(
-      color: kPanel,
+      color: kSurfaceMuted,
       borderRadius: BorderRadius.circular(Rd.lg),
+      border: Border.all(color: kBorder),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: dm(12, color: kMuted)),
-        const SizedBox(height: 2),
+        Row(
+          children: [
+            Icon(icon, size: 15, color: kMuted),
+            const SizedBox(width: 5),
+            Text(label, style: dm(12, color: kMuted)),
+          ],
+        ),
+        const SizedBox(height: 4),
         Text(
           value,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
           style: dm(14, weight: FontWeight.w700, color: kInk),
         ),
       ],
@@ -843,36 +1016,35 @@ class _QtyPill extends StatelessWidget {
       tooltip: tip,
       onPressed: f,
       visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(
-        minWidth: Sp.control,
-        minHeight: Sp.control,
-      ),
-      icon: Icon(i, size: 20, color: kInk),
+      constraints: const BoxConstraints(minWidth: 36, minHeight: 44),
+      padding: EdgeInsets.zero,
+      icon: Icon(i, size: 18, color: kInk),
     );
     return Container(
+      height: Sp.control,
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.85),
+        color: kSurfaceMuted,
         borderRadius: BorderRadius.circular(Rd.pill),
-        border: Border.all(color: kBarGrey),
+        border: Border.all(color: kBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           btn(
-            Icons.remove,
+            Icons.remove_rounded,
             'Decrease',
             () => value > 1 ? onChanged(value - 1) : null,
           ),
           SizedBox(
-            width: 36,
+            width: 26,
             child: Center(
               child: Text(
                 '$value',
-                style: dm(16, weight: FontWeight.w800, color: kInk),
+                style: dm(15, weight: FontWeight.w800, color: kInk, tabular: true),
               ),
             ),
           ),
-          btn(Icons.add, 'Increase', () => onChanged(value + 1)),
+          btn(Icons.add_rounded, 'Increase', () => onChanged(value + 1)),
         ],
       ),
     );
@@ -887,21 +1059,25 @@ class _Related extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(right: Sp.x3),
-    child: Tappable(
-      onTap: onTap,
-      child: Container(
-        width: 128,
-        padding: const EdgeInsets.all(Sp.x3),
-        decoration: BoxDecoration(
-          color: kPanel,
-          borderRadius: BorderRadius.circular(Rd.lg),
-        ),
+    child: SizedBox(
+      width: 132,
+      child: SurfaceCard(
+        onTap: onTap,
+        radius: Rd.lg,
+        padding: const EdgeInsets.all(Sp.x2 + 2),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(Rd.md),
+              child: Container(
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: product.photo
+                      ? kSurfaceMuted
+                      : product.tint.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(Rd.md),
+                ),
                 child: ProductImage.of(product),
               ),
             ),
@@ -913,8 +1089,13 @@ class _Related extends StatelessWidget {
               style: dm(12, weight: FontWeight.w700, color: kInk),
             ),
             Text(
-              money(product.price),
-              style: dm(12, weight: FontWeight.w800, color: kInk),
+              moneyCompact(product.price),
+              style: urbanist(
+                14,
+                weight: FontWeight.w800,
+                color: kBuyGreen,
+                tabular: true,
+              ),
             ),
           ],
         ),
@@ -929,14 +1110,13 @@ class _Arrow extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) => Tappable(
     onTap: onTap,
-    behavior: HitTestBehavior.opaque,
     child: SizedBox(
       width: Sp.control,
       height: Sp.control,
       child: Center(
-        child: GlassCircle(size: 36, child: Icon(icon, size: 24, color: kInk)),
+        child: GlassCircle(size: 36, child: Icon(icon, size: 22, color: kInk)),
       ),
     ),
   );
@@ -961,13 +1141,19 @@ class _ActionButton extends StatelessWidget {
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(Rd.pill),
+        boxShadow: [
+          BoxShadow(
+            color: color.withValues(alpha: 0.28),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: child,
     ),
   );
 }
 
-/// Nike-style thumbnail strip under the hero: tap to jump, active one framed.
 class _Thumbs extends StatelessWidget {
   const _Thumbs({
     required this.images,
@@ -981,7 +1167,7 @@ class _Thumbs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 60,
+      height: 58,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: Sp.page),
@@ -996,18 +1182,19 @@ class _Thumbs extends StatelessWidget {
             child: GestureDetector(
               onTap: () => onPick(i),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 200),
                 curve: Curves.easeOutCubic,
-                width: 60,
-                height: 60,
+                width: 58,
+                height: 58,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: on ? 0.95 : 0.6),
+                  color: Colors.white.withValues(alpha: on ? 0.98 : 0.7),
                   borderRadius: BorderRadius.circular(Rd.md),
                   border: Border.all(
                     color: on ? kBrandGreen : Colors.white,
                     width: on ? 2 : 1,
                   ),
+                  boxShadow: on ? Elev.card : null,
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(Rd.sm),

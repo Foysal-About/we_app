@@ -38,7 +38,7 @@ class _OrdersPageState extends State<OrdersPage> {
           return GlassHeaderColumn(
             children: [
               PageHeader(
-                title: 'My Orders',
+                title: 'Orders',
                 onBack: () => Navigator.of(context).pop(),
               ),
               Padding(
@@ -46,7 +46,7 @@ class _OrdersPageState extends State<OrdersPage> {
                   Sp.page,
                   Sp.x1,
                   Sp.page,
-                  Sp.x4,
+                  Sp.x3,
                 ),
                 child: PillTabs(
                   labels: [
@@ -70,7 +70,7 @@ class _OrdersPageState extends State<OrdersPage> {
                           message: _tab == 1
                               ? 'Orders you place show up here while they are on the way.'
                               : 'Nothing to show in this list yet.',
-                          tint: kBarGrey,
+                          tint: kSurfaceMuted,
                           iconColor: kMuted,
                         ),
                       );
@@ -78,13 +78,20 @@ class _OrdersPageState extends State<OrdersPage> {
                     return ListView.separated(
                       padding: EdgeInsets.fromLTRB(
                         Sp.page,
-                        inset + Sp.x4,
+                        inset + Sp.x2,
                         Sp.page,
                         MediaQuery.paddingOf(context).bottom + Sp.x6,
                       ),
-                      itemCount: list.length,
+                      itemCount: list.length + 1,
                       separatorBuilder: (_, _) => const SizedBox(height: Sp.x4),
-                      itemBuilder: (_, i) => _OrderCard(order: list[i]),
+                      itemBuilder: (_, i) => i == 0
+                          ? const FormSectionHeader(
+                              title: 'My Orders',
+                              subtitle:
+                                  'Track deliveries, view receipts, or reorder supplies.',
+                              bottomSpacing: Sp.x1,
+                            )
+                          : _OrderCard(order: list[i - 1]),
                     );
                   },
                 ),
@@ -106,14 +113,12 @@ class _OrderCard extends StatelessWidget {
     final color = order.status.color;
     final icon = order.status.icon;
     final label = order.status.label;
-    final total =
-        '$kTaka${order.total.toStringAsFixed(order.total % 1 == 0 ? 0 : 2)}';
+    final total = moneyCompact(order.total);
     return SurfaceCard(
       radius: Rd.xl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Order id + date, status pill on the right.
           Row(
             children: [
               Expanded(
@@ -124,7 +129,12 @@ class _OrderCard extends StatelessWidget {
                       'Order ${order.id}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: urbanist(16, weight: FontWeight.w800, color: kInk),
+                      style: urbanist(
+                        16,
+                        weight: FontWeight.w800,
+                        color: kInk,
+                        tabular: true,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(order.date, style: dm(12, color: kMuted)),
@@ -135,7 +145,7 @@ class _OrderCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Sp.x3,
-                  vertical: Sp.x1,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
@@ -156,12 +166,12 @@ class _OrderCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Sp.x3),
-          // Summary panel: thumbnails, item count, total, tracking.
           Container(
             padding: const EdgeInsets.all(Sp.x3),
             decoration: BoxDecoration(
-              color: kPanel,
+              color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
+              border: Border.all(color: kBorder),
             ),
             child: Column(
               children: [
@@ -182,6 +192,7 @@ class _OrderCard extends StatelessWidget {
                             20,
                             weight: FontWeight.w800,
                             color: kInk,
+                            tabular: true,
                           ),
                         ),
                       ],
@@ -189,6 +200,8 @@ class _OrderCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: Sp.x3),
+                const Divider(),
+                const SizedBox(height: Sp.x2 + 2),
                 Row(
                   children: [
                     const Icon(
@@ -205,7 +218,12 @@ class _OrderCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.end,
-                        style: dm(12, weight: FontWeight.w700, color: kInk),
+                        style: dm(
+                          12,
+                          weight: FontWeight.w700,
+                          color: kInk,
+                          tabular: true,
+                        ),
                       ),
                     ),
                   ],
@@ -226,7 +244,7 @@ class _OrderCard extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: kInk,
                     minimumSize: const Size.fromHeight(Sp.control),
-                    side: const BorderSide(color: kBarGrey, width: 1.5),
+                    side: const BorderSide(color: kBorder, width: 1.5),
                     shape: const StadiumBorder(),
                   ),
                   child: Text(
@@ -270,10 +288,10 @@ class _OrderCard extends StatelessWidget {
               alignment: Alignment.center,
               child: TextButton.icon(
                 onPressed: () => _confirmCancel(context),
-                icon: const Icon(Icons.close, size: 18),
+                icon: const Icon(Icons.close_rounded, size: 18),
                 label: Text(
                   'Cancel order',
-                  style: dm(14, weight: FontWeight.w600),
+                  style: dm(13, weight: FontWeight.w700),
                 ),
                 style: TextButton.styleFrom(foregroundColor: kDanger),
               ),
@@ -289,7 +307,7 @@ class _OrderCard extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: Text(
           'Cancel this order?',
-          style: urbanist(20, weight: FontWeight.w700),
+          style: urbanist(20, weight: FontWeight.w800),
         ),
         content: Text('Order ${order.id} will be cancelled.', style: dm(14)),
         actions: [
@@ -313,22 +331,22 @@ class _OrderCard extends StatelessWidget {
   }
 }
 
-/// Overlapping product thumbnails (or a placeholder for older orders).
 class _Thumbs extends StatelessWidget {
   const _Thumbs({required this.order});
   final Order order;
 
   @override
   Widget build(BuildContext context) {
-    const size = 52.0;
+    const size = 50.0;
     final items = order.items;
     if (items.isEmpty) {
       return Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
-          color: kPanel,
+          color: kSurface,
           borderRadius: BorderRadius.circular(Rd.md),
+          border: Border.all(color: kBorder),
         ),
         child: const Icon(Icons.inventory_2_outlined, color: kAccent),
       );
@@ -348,9 +366,9 @@ class _Thumbs extends StatelessWidget {
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: kSurface,
                   borderRadius: BorderRadius.circular(Rd.md),
-                  border: Border.all(color: kPanel, width: 2),
+                  border: Border.all(color: kSurfaceMuted, width: 2),
                 ),
                 child: ProductImage.of(productById(shown[i].productId)),
               ),
@@ -363,9 +381,9 @@ class _Thumbs extends StatelessWidget {
                 height: size,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: kBarGrey,
+                  color: kSurface,
                   borderRadius: BorderRadius.circular(Rd.md),
-                  border: Border.all(color: kPanel, width: 2),
+                  border: Border.all(color: kBorder, width: 1.5),
                 ),
                 child: Text(
                   '+$extra',

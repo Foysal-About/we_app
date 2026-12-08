@@ -15,18 +15,25 @@ class OrderDetailsPage extends StatelessWidget {
     final o = order;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      body: GlassHeaderColumn(
+      body: Column(
         children: [
-          const PageHeader(title: 'Order Details'),
+          PageHeader(
+            title: 'Order #${o.id}',
+            style: TopBarStyle.gradient,
+          ),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                 Sp.page,
-                PageHeader.heightOf(context) + Sp.x3,
+                Sp.x2,
                 Sp.page,
                 bottom + Sp.x6,
               ),
               children: [
+                const FormSectionHeader(
+                  title: 'Order Details',
+                  subtitle: 'Live progress, items, delivery address & summary.',
+                ),
                 _HeaderCard(order: o),
                 const SizedBox(height: Sp.x4),
                 _Card(child: _Tracker(status: o.status)),
@@ -37,8 +44,7 @@ class OrderDetailsPage extends StatelessWidget {
                     child: Column(
                       children: [
                         for (var i = 0; i < o.items.length; i++) ...[
-                          if (i > 0)
-                            const Divider(height: Sp.x6, color: kBarGrey),
+                          if (i > 0) const Divider(height: Sp.x5),
                           _ItemRow(item: o.items[i]),
                         ],
                       ],
@@ -54,13 +60,23 @@ class OrderDetailsPage extends StatelessWidget {
                         label: 'Payment',
                         value: o.payment.isEmpty ? 'Not recorded' : o.payment,
                       ),
-                      const Divider(height: Sp.x6, color: kBarGrey),
+                      const Divider(height: Sp.x5),
                       _Info(
                         icon: Icons.location_on_outlined,
                         label: 'Delivery address',
                         value: o.address.isEmpty
                             ? 'No address on file'
                             : o.address,
+                      ),
+                      const Divider(height: Sp.x5),
+                      _Info(
+                        icon: Icons.local_shipping_outlined,
+                        label: 'Tracking number',
+                        value: o.tracking,
+                        onCopy: () {
+                          Clipboard.setData(ClipboardData(text: o.tracking));
+                          toast(context, 'Tracking number copied');
+                        },
                       ),
                     ],
                   ),
@@ -99,7 +115,6 @@ class OrderDetailsPage extends StatelessWidget {
   }
 }
 
-/// White rounded section with an optional title.
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.title});
   final Widget child;
@@ -116,7 +131,7 @@ class _Card extends StatelessWidget {
           if (title != null) ...[
             Text(
               title!,
-              style: urbanist(18, weight: FontWeight.w800, color: kInk),
+              style: urbanist(17, weight: FontWeight.w800, color: kInk),
             ),
             const SizedBox(height: Sp.x3),
           ],
@@ -152,7 +167,12 @@ class _HeaderCard extends StatelessWidget {
                       o.id,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: urbanist(20, weight: FontWeight.w800, color: kInk),
+                      style: urbanist(
+                        20,
+                        weight: FontWeight.w800,
+                        color: kInk,
+                        tabular: true,
+                      ),
                     ),
                   ],
                 ),
@@ -163,12 +183,12 @@ class _HeaderCard extends StatelessWidget {
                   Clipboard.setData(ClipboardData(text: o.id));
                   toast(context, 'Order ID copied');
                 },
-                icon: const Icon(Icons.copy_rounded, size: 20, color: kMuted),
+                icon: const Icon(Icons.copy_rounded, size: 19, color: kMuted),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: Sp.x3,
-                  vertical: Sp.x1,
+                  vertical: 5,
                 ),
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.12),
@@ -192,8 +212,9 @@ class _HeaderCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(Sp.x3),
             decoration: BoxDecoration(
-              color: kPanel,
+              color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
+              border: Border.all(color: kBorder),
             ),
             child: Row(
               children: [
@@ -229,7 +250,7 @@ class _Fact extends StatelessWidget {
       const SizedBox(height: 2),
       Text(
         v,
-        style: dm(14, weight: FontWeight.w700, color: color),
+        style: dm(14, weight: FontWeight.w700, color: color, tabular: true),
       ),
     ],
   );
@@ -273,7 +294,7 @@ class _Tracker extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < 3; i++) ...[
+        for (var i = 0; i < 3; i++)
           Expanded(
             child: Column(
               children: [
@@ -284,7 +305,7 @@ class _Tracker extends StatelessWidget {
                         height: 3,
                         color: i == 0
                             ? Colors.transparent
-                            : (i < done ? kBrandGreen : kBarGrey),
+                            : (i < done ? kBrandGreen : kBorder),
                       ),
                     ),
                     _Dot(icon: icons[i], done: i < done, current: i == done),
@@ -293,7 +314,7 @@ class _Tracker extends StatelessWidget {
                         height: 3,
                         color: i == 2
                             ? Colors.transparent
-                            : (i + 1 < done ? kBrandGreen : kBarGrey),
+                            : (i + 1 < done ? kBrandGreen : kBorder),
                       ),
                     ),
                   ],
@@ -311,13 +332,11 @@ class _Tracker extends StatelessWidget {
               ],
             ),
           ),
-        ],
       ],
     );
   }
 }
 
-/// A tracker step: filled green when done, outlined when it is up next.
 class _Dot extends StatelessWidget {
   const _Dot({required this.icon, required this.done, required this.current});
   final IconData icon;
@@ -330,14 +349,14 @@ class _Dot extends StatelessWidget {
     height: 36,
     decoration: BoxDecoration(
       shape: BoxShape.circle,
-      color: done ? kBrandGreen : Colors.white,
+      color: done ? kBrandGreen : kSurface,
       border: Border.all(
-        color: done || current ? kBrandGreen : kBarGrey,
+        color: done || current ? kBrandGreen : kBorder,
         width: 2,
       ),
     ),
     child: Icon(
-      done ? Icons.check : icon,
+      done ? Icons.check_rounded : icon,
       size: 18,
       color: done ? Colors.white : (current ? kBrandGreen : kSubtle),
     ),
@@ -355,10 +374,10 @@ class _ItemRow extends StatelessWidget {
       children: [
         Container(
           clipBehavior: Clip.antiAlias,
-          width: 64,
-          height: 64,
+          width: 60,
+          height: 60,
           decoration: BoxDecoration(
-            color: kPanel,
+            color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.45),
             borderRadius: BorderRadius.circular(Rd.md),
           ),
           child: ProductImage.of(p),
@@ -376,8 +395,8 @@ class _ItemRow extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                '${money(p.price)} × ${item.qty}',
-                style: dm(12, color: kMuted),
+                '${moneyCompact(p.price)} × ${item.qty}',
+                style: dm(12, color: kMuted, tabular: true),
               ),
             ],
           ),
@@ -385,7 +404,7 @@ class _ItemRow extends StatelessWidget {
         const SizedBox(width: Sp.x2),
         Text(
           money(p.price * item.qty),
-          style: dm(14, weight: FontWeight.w800, color: kInk),
+          style: dm(14, weight: FontWeight.w800, color: kInk, tabular: true),
         ),
       ],
     );
@@ -393,19 +412,28 @@ class _ItemRow extends StatelessWidget {
 }
 
 class _Info extends StatelessWidget {
-  const _Info({required this.icon, required this.label, required this.value});
+  const _Info({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.onCopy,
+  });
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onCopy;
 
   @override
   Widget build(BuildContext context) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
+    crossAxisAlignment: CrossAxisAlignment.center,
     children: [
       Container(
         width: 40,
         height: 40,
-        decoration: const BoxDecoration(color: kPanel, shape: BoxShape.circle),
+        decoration: const BoxDecoration(
+          color: kSurfaceMuted,
+          shape: BoxShape.circle,
+        ),
         child: Icon(icon, size: 20, color: kInk),
       ),
       const SizedBox(width: Sp.x3),
@@ -422,6 +450,12 @@ class _Info extends StatelessWidget {
           ],
         ),
       ),
+      if (onCopy != null)
+        IconButton(
+          tooltip: 'Copy',
+          onPressed: onCopy,
+          icon: const Icon(Icons.copy_rounded, size: 18, color: kMuted),
+        ),
     ],
   );
 }
@@ -465,7 +499,12 @@ class _Summary extends StatelessWidget {
               const Spacer(),
               Text(
                 money(o.total),
-                style: urbanist(22, weight: FontWeight.w800, color: kBuyGreen),
+                style: urbanist(
+                  22,
+                  weight: FontWeight.w800,
+                  color: kBuyGreen,
+                  tabular: true,
+                ),
               ),
             ],
           ),
@@ -490,7 +529,7 @@ class _Line extends StatelessWidget {
         Text(k, style: dm(14, color: kMuted)),
         Text(
           v,
-          style: dm(14, weight: FontWeight.w700, color: color),
+          style: dm(14, weight: FontWeight.w700, color: color, tabular: true),
         ),
       ],
     ),
@@ -515,7 +554,7 @@ class _HelpRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: Sp.x3),
       child: Row(
         children: [
-          Icon(icon, size: 22, color: kInk),
+          Icon(icon, size: 21, color: kInk),
           const SizedBox(width: Sp.x3),
           Expanded(
             child: Text(

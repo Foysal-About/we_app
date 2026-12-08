@@ -1,9 +1,11 @@
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/models.dart';
 import '../core/theme.dart';
+import 'sheets.dart';
+import 'watermarks.dart';
 
 /// Which tab of the main shell is showing (0 home … 4 profile).
 final shellIndex = ValueNotifier<int>(0);
@@ -22,7 +24,7 @@ class ProductImage extends StatelessWidget {
   const ProductImage(
     this.asset, {
     super.key,
-    this.background = kPanel,
+    this.background = kSurface,
     this.fit = BoxFit.contain,
   });
   final String asset;
@@ -37,12 +39,12 @@ class ProductImage extends StatelessWidget {
   /// photo whole instead (hero and zoom views).
   static Widget of(
     Product p, {
-    Color background = kPanel,
+    Color background = kSurface,
     bool contain = false,
   }) {
     if (!p.photo) {
       return Padding(
-        padding: const EdgeInsets.all(Sp.x1),
+        padding: const EdgeInsets.all(Sp.x2),
         child: ProductImage(p.image, background: background),
       );
     }
@@ -60,6 +62,7 @@ class ProductImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final opaque = asset.toLowerCase().endsWith('.jpg');
+    final blendBg = background.a < 1 ? kSurface : background;
     return Image.asset(
       asset,
       fit: fit,
@@ -67,13 +70,13 @@ class ProductImage extends StatelessWidget {
       filterQuality: FilterQuality.high,
       isAntiAlias: true,
       gaplessPlayback: true,
-      color: opaque ? background : null,
+      color: opaque ? blendBg : null,
       colorBlendMode: opaque ? BlendMode.multiply : null,
       frameBuilder: (_, child, frame, sync) => sync
           ? child
           : AnimatedOpacity(
               opacity: frame == null ? 0 : 1,
-              duration: const Duration(milliseconds: 260),
+              duration: const Duration(milliseconds: 240),
               curve: Curves.easeOut,
               child: child,
             ),
@@ -106,39 +109,217 @@ class WeLogo extends StatelessWidget {
   );
 }
 
+/// Circular 38px glass back button: vertical white wash + 1px gradient rim on
+/// dark/gradient bars, or 1px hairline ring (ink 12%) on light frosted bars.
 class CircleBackButton extends StatelessWidget {
-  const CircleBackButton({super.key, this.onTap});
+  const CircleBackButton({super.key, this.onTap, this.onDark = false});
   final VoidCallback? onTap;
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return Tappable(
+      pressedScale: 0.90,
       onTap: onTap ?? () => Navigator.of(context).maybePop(),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 64,
-        height: Sp.x12,
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: 54,
-            height: 36,
-            child: GlassPanel(
-              radius: Rd.pill,
-              blur: 20,
-              opacity: 0.45,
-              shadow: false,
-              child: const Icon(Icons.arrow_back, size: 20, color: kInk),
-            ),
-          ),
+      child: Container(
+        width: 38,
+        height: 38,
+        decoration: onDark
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.14),
+                    Colors.white.withValues(alpha: 0.03),
+                  ],
+                ),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.24),
+                ),
+              )
+            : BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.88),
+                shape: BoxShape.circle,
+                border: Border.all(color: kInk.withValues(alpha: 0.12)),
+                boxShadow: Elev.card,
+              ),
+        child: Icon(
+          Icons.arrow_back_rounded,
+          size: 20,
+          color: onDark ? Colors.white : kInk,
         ),
       ),
     );
   }
 }
 
-/// The app's standard raised card: white, rounded, soft shadow. Pass
-/// [onTap] to make the whole card a button with an ink ripple.
+/// TopBar visual mode (Section 2 Pattern A).
+enum TopBarStyle { light, gradient }
+
+/// Compact 52px edge-to-edge TopBar with circular glass back button, 180ms
+/// crossfading centered title + optional subtitle, and optional trailing slot.
+class AppTopBar extends StatelessWidget {
+  const AppTopBar({
+    super.key,
+    this.title,
+    this.subtitle,
+    this.onBack,
+    this.showBack = true,
+    this.showLogo = false,
+    this.trailing,
+    this.style = TopBarStyle.light,
+  });
+
+  final String? title;
+  final String? subtitle;
+  final VoidCallback? onBack;
+  final bool showBack;
+  final bool showLogo;
+  final Widget? trailing;
+  final TopBarStyle style;
+
+  static double heightOf(BuildContext context, {bool gradient = false}) =>
+      MediaQuery.paddingOf(context).top + Sp.topBar + (gradient ? 10.0 : 0.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final isGrad = style == TopBarStyle.gradient;
+    final fg = isGrad ? Colors.white : kInk;
+
+    final row = Padding(
+      padding: EdgeInsets.fromLTRB(
+        Sp.x4,
+        top,
+        Sp.x4,
+        isGrad ? 10.0 : 0.0,
+      ),
+      child: SizedBox(
+        height: Sp.topBar,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (showBack)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CircleBackButton(onTap: onBack, onDark: isGrad),
+              ),
+            if (showLogo) const WeLogo(width: 72),
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 52),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: Column(
+                    key: ValueKey('$title|$subtitle'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.topBarTitle(fg).copyWith(
+                          fontSize: subtitle != null ? 18 : 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: dm(
+                            13,
+                            color: fg.withValues(alpha: 0.75),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            if (trailing != null)
+              Align(alignment: Alignment.centerRight, child: trailing!),
+          ],
+        ),
+      ),
+    );
+
+    if (isGrad) {
+      return ClipRect(
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [kDarkGreen, kBrandGreen],
+            ),
+          ),
+          child: Stack(
+            children: [
+              const Positioned.fill(
+                child: CornerDiamondsWatermark(
+                  color: Colors.white,
+                  opacity: 0.16,
+                  size: 130,
+                ),
+              ),
+              row,
+            ],
+          ),
+        ),
+      );
+    }
+
+    return _InGlass.of(context) ? row : GlassBar(child: row);
+  }
+}
+
+/// Section 3 "Big Lower Title" header placed at the top of a scroll body below
+/// a compact 52px TopBar: 28px Bold title + 6px gap + 14px subtitle + 20px
+/// bottom margin.
+class FormSectionHeader extends StatelessWidget {
+  const FormSectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.horizontalPadding = 0,
+    this.topSpacing = Sp.x4,
+    this.bottomSpacing = Sp.x5,
+  });
+
+  final String title;
+  final String? subtitle;
+  final double horizontalPadding;
+  final double topSpacing;
+  final double bottomSpacing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        topSpacing,
+        horizontalPadding,
+        bottomSpacing,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppText.formTitle(kInk)),
+          if (subtitle != null && subtitle!.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(subtitle!, style: AppText.body(kMuted)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The app's standard elevated card: crisp white surface, 1px hairline border,
+/// and soft shadow. Pass [onTap] to make the whole card interactive.
 class SurfaceCard extends StatelessWidget {
   const SurfaceCard({
     super.key,
@@ -146,22 +327,30 @@ class SurfaceCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(Sp.x4),
     this.radius = Rd.lg,
     this.onTap,
+    this.color = kSurface,
+    this.borderColor = kBorder,
   });
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final VoidCallback? onTap;
+  final Color color;
+  final Color borderColor;
 
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    return GlassPanel(
-      radius: radius,
-      blur: 20,
-      opacity: 0.55,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: r,
+        border: Border.all(color: borderColor),
+        boxShadow: Elev.card,
+      ),
       child: Material(
         type: MaterialType.transparency,
         borderRadius: r,
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           borderRadius: r,
@@ -172,18 +361,24 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
-/// Plain near-white page backdrop (static, no gradient) behind every page.
+/// Subtle architectural neutral canvas with soft ambient sage & sandstone glows
+/// behind every page.
 class AuroraBackground extends StatelessWidget {
   const AuroraBackground({super.key, required this.child});
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: const Color(0xFFF8F9F8), child: child);
+  Widget build(BuildContext context) {
+    return AuroraBackdrop(
+      backgroundColor: kCanvas,
+      primaryGlow: kBrandGreen,
+      accentGlow: kAccent,
+      child: child,
+    );
+  }
 }
 
-/// Frosted-glass surface: blurs what is behind it, with a bright-to-soft white
-/// gradient so it reads as glass (not transparent, not a flat white bar).
+/// Frosted-glass surface for top headers so scrolling content blurs cleanly beneath.
 class GlassBar extends StatelessWidget {
   const GlassBar({super.key, required this.child, this.padding});
   final Widget child;
@@ -195,27 +390,17 @@ class GlassBar extends StatelessWidget {
     final bar = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: solid ? Colors.white : null,
-        gradient: solid
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.white.withValues(alpha: 0.70),
-                  Colors.white.withValues(alpha: 0.42),
-                ],
-              ),
+        color: solid ? Colors.white : Colors.white.withValues(alpha: 0.72),
         border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.7)),
+          bottom: BorderSide(color: Colors.black.withValues(alpha: 0.06)),
         ),
         boxShadow: solid
             ? null
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 16,
-                  offset: const Offset(0, 4),
+                  color: Colors.black.withValues(alpha: 0.03),
+                  blurRadius: 12,
+                  offset: const Offset(0, 3),
                 ),
               ],
       ),
@@ -224,7 +409,7 @@ class GlassBar extends StatelessWidget {
     if (solid) return bar;
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
         child: bar,
       ),
     );
@@ -267,50 +452,44 @@ class GlassInsetSpacer extends StatelessWidget {
       SizedBox(height: GlassTopInset.of(context));
 }
 
-/// Page header: back button, centred title or logo. On its own it is a glass
-/// bar; inside a [GlassHeaderColumn] the column supplies the glass instead.
+/// Page header: compact 52px TopBar with 38px glass circle back button,
+/// centered nav title or logo, and optional trailing action.
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, this.title, this.onBack, this.showLogo = false});
+  const PageHeader({
+    super.key,
+    this.title,
+    this.subtitle,
+    this.onBack,
+    this.showLogo = false,
+    this.trailing,
+    this.style = TopBarStyle.light,
+  });
   final String? title;
+  final String? subtitle;
   final VoidCallback? onBack;
   final bool showLogo;
+  final Widget? trailing;
+  final TopBarStyle style;
 
   /// Total height of the bar including the status-bar inset.
   static double heightOf(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + 12 + 40 + 12;
+      AppTopBar.heightOf(context);
 
   @override
   Widget build(BuildContext context) {
-    final content = Padding(
-      padding: EdgeInsets.fromLTRB(
-        Sp.page,
-        MediaQuery.paddingOf(context).top + 12,
-        Sp.page,
-        12,
-      ),
-      child: SizedBox(
-        height: 40,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: CircleBackButton(onTap: onBack),
-            ),
-            if (showLogo) const WeLogo(width: 72),
-            if (title != null)
-              Text(title!, style: urbanist(20, weight: FontWeight.w700)),
-          ],
-        ),
-      ),
+    return AppTopBar(
+      title: title,
+      subtitle: subtitle,
+      onBack: onBack,
+      showLogo: showLogo,
+      trailing: trailing,
+      style: style,
     );
-    return _InGlass.of(context) ? content : GlassBar(child: content);
   }
 }
 
 /// Lays out `[top widgets…, Expanded(body)]` with one glass surface over the
 /// top widgets; the body fills the whole area and scrolls *under* the glass.
-/// The body reads [GlassTopInset.of] (from a Builder inside it) to pad its top.
 class GlassHeaderColumn extends StatefulWidget {
   const GlassHeaderColumn({super.key, required this.children})
     : assert(children.length >= 2);
@@ -385,7 +564,7 @@ class PillTabs extends StatelessWidget {
     required this.labels,
     required this.index,
     required this.onChanged,
-    this.background = const Color(0x8CFFFFFF),
+    this.background = kSurfaceMuted,
   });
 
   final List<String> labels;
@@ -396,12 +575,12 @@ class PillTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: Sp.control,
-      padding: const EdgeInsets.all(3),
+      height: 46,
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(Rd.pill),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.8)),
+        border: Border.all(color: kBorder),
       ),
       child: Row(
         children: [
@@ -411,21 +590,25 @@ class PillTabs extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
                   alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
                   decoration: BoxDecoration(
-                    color: i == index
-                        ? Colors.white.withValues(alpha: 0.92)
-                        : Colors.transparent,
+                    color: i == index ? kSurface : Colors.transparent,
                     boxShadow: i == index ? Elev.card : null,
                     borderRadius: BorderRadius.circular(Rd.pill),
                   ),
-                  child: Text(
-                    labels[i],
-                    style: dm(
-                      14,
-                      weight: FontWeight.w600,
-                      color: i == index ? kBrandGreen : kMuted,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      labels[i],
+                      maxLines: 1,
+                      style: dm(
+                        13,
+                        weight: i == index ? FontWeight.w700 : FontWeight.w600,
+                        color: i == index ? kBrandGreen : kMuted,
+                      ),
                     ),
                   ),
                 ),
@@ -446,16 +629,26 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(40),
+        padding: const EdgeInsets.all(Sp.x8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Colors.black26),
-            const SizedBox(height: Sp.x3),
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: kSurface,
+                shape: BoxShape.circle,
+                border: Border.all(color: kBorder),
+                boxShadow: Elev.card,
+              ),
+              child: Icon(icon, size: 32, color: kSubtle),
+            ),
+            const SizedBox(height: Sp.x4),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: dm(15, color: kMuted),
+              style: dm(14, weight: FontWeight.w500, color: kMuted),
             ),
           ],
         ),
@@ -464,7 +657,7 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-/// Small +/- quantity control used on the product page.
+/// Small +/- quantity control.
 class QtyStepper extends StatelessWidget {
   const QtyStepper({super.key, required this.value, required this.onChanged});
   final int value;
@@ -475,13 +668,14 @@ class QtyStepper extends StatelessWidget {
     Widget btn(IconData i, VoidCallback f) => GestureDetector(
       onTap: f,
       child: Container(
-        width: 24,
-        height: 24,
+        width: 28,
+        height: 28,
         decoration: BoxDecoration(
+          color: kSurfaceMuted,
           shape: BoxShape.circle,
-          border: Border.all(color: kMuted),
+          border: Border.all(color: kBorder),
         ),
-        child: Icon(i, size: 15),
+        child: Icon(i, size: 16, color: kInk),
       ),
     );
     return Row(
@@ -493,7 +687,7 @@ class QtyStepper extends StatelessWidget {
           child: Center(
             child: Text(
               value.toString().padLeft(2, '0'),
-              style: dm(16, weight: FontWeight.w500),
+              style: dm(15, weight: FontWeight.w700, tabular: true),
             ),
           ),
         ),
@@ -503,7 +697,7 @@ class QtyStepper extends StatelessWidget {
   }
 }
 
-/// Rounded white text field used in forms and sheets.
+/// Rounded text field used in forms and sheets.
 class WeTextField extends StatelessWidget {
   const WeTextField({
     super.key,
@@ -530,19 +724,28 @@ class WeTextField extends StatelessWidget {
       maxLines: maxLines,
       obscureText: obscure,
       inputFormatters: formatters,
-      style: dm(14, weight: FontWeight.w500),
+      style: dm(14, weight: FontWeight.w500, color: kInk),
+      cursorColor: kBrandGreen,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: dm(12, color: kMuted),
+        labelStyle: dm(13, color: kMuted),
         filled: true,
-        fillColor: Colors.white.withValues(alpha: 0.6),
+        fillColor: kSurfaceMuted,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Sp.x4,
           vertical: 14,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Rd.lg),
-          borderSide: BorderSide.none,
+          borderSide: const BorderSide(color: kBorder),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Rd.lg),
+          borderSide: const BorderSide(color: kBorder),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Rd.lg),
+          borderSide: const BorderSide(color: kBrandGreen, width: 1.6),
         ),
       ),
     );
@@ -569,9 +772,9 @@ class StarRating extends StatelessWidget {
           GestureDetector(
             onTap: onChanged == null ? null : () => onChanged!(i),
             child: Icon(
-              i <= value ? Icons.star : Icons.star_border,
+              i <= value ? Icons.star_rounded : Icons.star_border_rounded,
               size: size,
-              color: const Color(0xFFA73016),
+              color: const Color(0xFFF59E0B),
             ),
           ),
       ],
@@ -579,38 +782,60 @@ class StarRating extends StatelessWidget {
   }
 }
 
-/// Green pill button used for primary actions.
+/// Pill button used for primary actions.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
     required this.label,
     required this.onTap,
-    this.color = Colors.black,
+    this.color = kBrandGreen,
     this.width,
+    this.icon,
   });
   final String label;
   final VoidCallback? onTap;
   final Color color;
   final double? width;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     return Tappable(
       onTap: onTap,
       child: Opacity(
-        opacity: onTap == null ? 0.4 : 1,
+        opacity: enabled ? 1 : 0.45,
         child: Container(
           width: width,
           height: Sp.control,
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(Rd.pill),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: color.withValues(alpha: 0.28),
+                      blurRadius: 14,
+                      offset: const Offset(0, 6),
+                    ),
+                  ]
+                : null,
           ),
-          child: Text(
-            label,
-            style: dm(15, weight: FontWeight.w600, color: Colors.white),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: Colors.white),
+                const SizedBox(width: Sp.x2),
+              ],
+              Text(
+                label,
+                style: dm(15, weight: FontWeight.w700, color: Colors.white),
+              ),
+            ],
           ),
         ),
       ),
@@ -618,38 +843,19 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-/// Bottom sheet with a title and a form body that lifts above the keyboard.
+/// Bottom sheet with a wide drag handle, 18px Bold title, and form body
+/// (Variant A Drag-Handle Sheet).
 Future<T?> showFormSheet<T>(
   BuildContext context, {
   required String title,
+  String? subtitle,
   required Widget child,
 }) {
-  return showModalBottomSheet<T>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.white.withValues(alpha: 0.78),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
-    ),
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.fromLTRB(
-        24,
-        24,
-        24,
-        MediaQuery.viewInsetsOf(ctx).bottom + 28,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: urbanist(22, weight: FontWeight.w700)),
-            const SizedBox(height: Sp.x4),
-            child,
-          ],
-        ),
-      ),
-    ),
+  return showDragSheet<T>(
+    context,
+    title: title,
+    subtitle: subtitle,
+    child: child,
   );
 }
 
@@ -661,11 +867,17 @@ void toast(BuildContext context, String message) {
     );
 }
 
-/// Adds a subtle press-scale and haptic tick to any tappable widget.
+/// Adds a spring-press sink and haptic tick to any tappable widget.
 class Tappable extends StatefulWidget {
-  const Tappable({super.key, required this.child, required this.onTap});
+  const Tappable({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.pressedScale = 0.95,
+  });
   final Widget child;
   final VoidCallback? onTap;
+  final double pressedScale;
 
   @override
   State<Tappable> createState() => _TappableState();
@@ -688,8 +900,9 @@ class _TappableState extends State<Tappable> {
               widget.onTap!();
             },
       child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
-        duration: const Duration(milliseconds: 90),
+        scale: _down ? widget.pressedScale : 1,
+        duration: Duration(milliseconds: _down ? 90 : 180),
+        curve: _down ? Curves.easeOut : Curves.easeOutBack,
         child: widget.child,
       ),
     );
@@ -713,17 +926,28 @@ class CheckoutSteps extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                CircleAvatar(
-                  radius: 11,
-                  backgroundColor: i <= current ? kBrandGreen : kBarGrey,
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i <= current ? kBrandGreen : kSurfaceMuted,
+                    border: Border.all(
+                      color: i <= current ? kBrandGreen : kBorder,
+                      width: 1.5,
+                    ),
+                  ),
                   child: i < current
-                      ? const Icon(Icons.check, size: 13, color: Colors.white)
+                      ? const Icon(Icons.check, size: 14, color: Colors.white)
                       : Text(
                           '${i + 1}',
                           style: dm(
                             11,
                             weight: FontWeight.w700,
                             color: i <= current ? Colors.white : kMuted,
+                            tabular: true,
                           ),
                         ),
                 ),
@@ -733,7 +957,7 @@ class CheckoutSteps extends StatelessWidget {
                   style: dm(
                     11,
                     weight: i == current ? FontWeight.w700 : FontWeight.w500,
-                    color: i <= current ? Colors.black : kSubtle,
+                    color: i <= current ? kInk : kSubtle,
                   ),
                 ),
               ],
@@ -742,8 +966,11 @@ class CheckoutSteps extends StatelessWidget {
               Expanded(
                 child: Container(
                   height: 2,
-                  margin: const EdgeInsets.only(bottom: 18, left: 6, right: 6),
-                  color: i < current ? kBrandGreen : kBarGrey,
+                  margin: const EdgeInsets.only(bottom: 18, left: 8, right: 8),
+                  decoration: BoxDecoration(
+                    color: i < current ? kBrandGreen : kBorder,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
                 ),
               ),
           ],
@@ -753,19 +980,15 @@ class CheckoutSteps extends StatelessWidget {
   }
 }
 
-/// Liquid-glass surface: blurs and brightens what is behind it, a soft
-/// white sheen, and a thin specular edge that is brightest at the top-left.
-///
-/// Falls back to a solid surface when the system asks for high contrast, so
-/// the content on top always stays readable.
+/// Frosted floating container used for floating bars, sticky pills, and overlays.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
     required this.child,
     this.radius = 32,
-    this.blur = 28,
+    this.blur = 22,
     this.tint = Colors.white,
-    this.opacity = 0.5,
+    this.opacity = 0.84,
     this.shadow = true,
   });
 
@@ -780,38 +1003,18 @@ class GlassPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final solid = MediaQuery.highContrastOf(context);
     final r = BorderRadius.circular(radius);
-    final surface = CustomPaint(
-      foregroundPainter: _GlassEdge(radius),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: r,
-          color: solid ? kBarGrey : null,
-          gradient: solid
-              ? null
-              : LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    tint.withValues(alpha: (opacity + 0.2).clamp(0, 1)),
-                    tint.withValues(alpha: (opacity - 0.12).clamp(0, 1)),
-                  ],
-                ),
-        ),
-        child: child,
+    final surface = Container(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        color: solid ? kSurface : tint.withValues(alpha: opacity),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1),
       ),
+      child: child,
     );
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: r,
-        boxShadow: shadow
-            ? const [
-                BoxShadow(
-                  color: Color(0x1F1B3A2A),
-                  blurRadius: 28,
-                  offset: Offset(0, 10),
-                ),
-              ]
-            : null,
+        boxShadow: shadow ? Elev.raised : null,
       ),
       child: ClipRRect(
         borderRadius: r,
@@ -827,53 +1030,21 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-class _GlassEdge extends CustomPainter {
-  const _GlassEdge(this.radius);
-  final double radius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(0.6);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, Radius.circular(radius)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.95),
-            Colors.white.withValues(alpha: 0.18),
-            Colors.white.withValues(alpha: 0.55),
-          ],
-        ).createShader(rect),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_GlassEdge old) => old.radius != radius;
-}
-
-/// Liquid-glass surface (iOS 26 style): the backdrop is lightly blurred and
-/// optionally magnified like a lens, then lit with a specular rim (bright
-/// top-left, soft glow bottom-right), an inner highlight and a depth shadow.
+/// Liquid-glass surface used by the floating navigation dock.
 class LiquidGlass extends StatelessWidget {
   const LiquidGlass({
     super.key,
     required this.child,
     this.radius = 32,
-    this.blur = 14,
+    this.blur = 18,
     this.magnify = 1,
-    this.opacity = 0.22,
+    this.opacity = 0.78,
     this.shadow = true,
   });
 
   final Widget child;
   final double radius;
   final double blur;
-
-  /// >1 enlarges whatever is behind the glass, like a lens.
   final double magnify;
   final double opacity;
   final bool shadow;
@@ -882,76 +1053,40 @@ class LiquidGlass extends StatelessWidget {
   Widget build(BuildContext context) {
     final solid = MediaQuery.highContrastOf(context);
     final r = BorderRadius.circular(radius);
-    return LayoutBuilder(
-      builder: (context, c) {
-        final blurF = ImageFilter.blur(sigmaX: blur, sigmaY: blur);
-        final filter = magnify == 1 || !c.hasBoundedWidth || !c.hasBoundedHeight
-            ? blurF
-            : ImageFilter.compose(
-                outer: ImageFilter.matrix(
-                  (Matrix4.identity()
-                        ..translateByDouble(
-                          c.maxWidth / 2,
-                          c.maxHeight / 2,
-                          0,
-                          1,
-                        )
-                        ..scaleByDouble(magnify, magnify, 1, 1)
-                        ..translateByDouble(
-                          -c.maxWidth / 2,
-                          -c.maxHeight / 2,
-                          0,
-                          1,
-                        ))
-                      .storage,
+    final body = CustomPaint(
+      foregroundPainter: _LiquidEdge(radius),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: r,
+          color: solid ? kSurface : null,
+          gradient: solid
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: (opacity + 0.14).clamp(0, 1)),
+                    Colors.white.withValues(alpha: opacity.clamp(0, 1)),
+                  ],
                 ),
-                inner: blurF,
-              );
-        final body = CustomPaint(
-          foregroundPainter: _LiquidEdge(radius),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              color: solid ? Colors.white : null,
-              gradient: solid
-                  ? null
-                  : LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: opacity + 0.22),
-                        Colors.white.withValues(alpha: opacity),
-                        Colors.white.withValues(alpha: opacity + 0.08),
-                      ],
-                    ),
-            ),
-            child: child,
-          ),
-        );
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: r,
-            boxShadow: shadow
-                ? const [
-                    BoxShadow(
-                      color: Color(0x26000000),
-                      blurRadius: 30,
-                      offset: Offset(0, 12),
-                    ),
-                    BoxShadow(
-                      color: Color(0x14000000),
-                      blurRadius: 6,
-                      offset: Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: ClipRRect(
-            borderRadius: r,
-            child: solid ? body : BackdropFilter(filter: filter, child: body),
-          ),
-        );
-      },
+        ),
+        child: child,
+      ),
+    );
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: shadow ? Elev.raised : null,
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: solid
+            ? body
+            : BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: body,
+              ),
+      ),
     );
   }
 }
@@ -964,66 +1099,31 @@ class _LiquidEdge extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     final rr = RRect.fromRectAndRadius(
-      rect.deflate(0.75),
+      rect.deflate(0.6),
       Radius.circular(radius),
     );
-    // Specular rim: bright top-left, dim sides, soft glow bottom-right.
     canvas.drawRRect(
       rr,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
+        ..strokeWidth = 1.2
         ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
             Colors.white,
-            Colors.white.withValues(alpha: 0.12),
-            Colors.white.withValues(alpha: 0.12),
+            kBorder.withValues(alpha: 0.7),
             Colors.white.withValues(alpha: 0.85),
           ],
-          stops: const [0, 0.35, 0.65, 1],
         ).createShader(rect),
     );
-    // Inner glow just inside the rim gives the glass its thickness.
-    canvas.drawRRect(
-      rr.deflate(2),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3)
-        ..color = Colors.white.withValues(alpha: 0.35),
-    );
-    // Top specular sheen.
-    final sheen = Rect.fromLTWH(
-      size.width * 0.08,
-      1.5,
-      size.width * 0.84,
-      size.height * 0.42,
-    );
-    canvas.save();
-    canvas.clipRRect(rr);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(sheen, Radius.circular(radius)),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.38),
-            Colors.white.withValues(alpha: 0),
-          ],
-        ).createShader(sheen),
-    );
-    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_LiquidEdge old) => old.radius != radius;
 }
 
-/// Glass container: [GlassPanel] with optional width and inner padding, so a
-/// plain `Container(padding, decoration)` can become glass by name.
+/// Crisp surface box with optional width, margin, and inner padding.
 class GlassBox extends StatelessWidget {
   const GlassBox({
     super.key,
@@ -1032,7 +1132,7 @@ class GlassBox extends StatelessWidget {
     this.padding = EdgeInsets.zero,
     this.margin = EdgeInsets.zero,
     this.radius = Rd.xl,
-    this.opacity = 0.5,
+    this.opacity = 1,
   });
   final Widget child;
   final double? width;
@@ -1046,35 +1146,55 @@ class GlassBox extends StatelessWidget {
     padding: margin,
     child: SizedBox(
       width: width,
-      child: GlassPanel(
-        radius: radius,
-        opacity: opacity,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: opacity >= 0.9
+              ? kSurface
+              : kSurface.withValues(alpha: (opacity + 0.25).clamp(0.85, 1.0)),
+          borderRadius: BorderRadius.circular(radius),
+          border: Border.all(color: kBorder),
+          boxShadow: Elev.card,
+        ),
         child: Padding(padding: padding, child: child),
       ),
     ),
   );
 }
 
-/// Round glass button (bell, avatar, back). Pass [child] centred inside.
+/// Round glass button (bell, search, avatar, back). Pass [child] centred
+/// inside. When [onDark] is true, uses 9% white fill + 19% white border.
 class GlassCircle extends StatelessWidget {
-  const GlassCircle({super.key, required this.child, this.size = Sp.control});
+  const GlassCircle({
+    super.key,
+    required this.child,
+    this.size = 38,
+    this.onDark = false,
+  });
   final Widget child;
   final double size;
+  final bool onDark;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    child: GlassPanel(
-      radius: size / 2,
-      blur: 20,
-      opacity: 0.45,
-      child: Center(child: child),
+    decoration: BoxDecoration(
+      color: onDark
+          ? Colors.white.withValues(alpha: 0.09)
+          : Colors.white.withValues(alpha: 0.88),
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: onDark
+            ? Colors.white.withValues(alpha: 0.19)
+            : kInk.withValues(alpha: 0.12),
+      ),
+      boxShadow: onDark ? null : Elev.card,
     ),
+    child: Center(child: child),
   );
 }
 
-/// Friendly empty state: icon in a soft circle, title, message, optional CTA.
+/// Friendly empty state: icon in a soft tinted circle, title, message, optional CTA.
 class EmptyHero extends StatelessWidget {
   const EmptyHero({
     super.key,
@@ -1104,9 +1224,26 @@ class EmptyHero extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              GlassCircle(
-                size: 112,
-                child: Icon(icon, size: 48, color: iconColor),
+              Container(
+                width: 108,
+                height: 108,
+                decoration: BoxDecoration(
+                  color: kSurface,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: kBorder),
+                  boxShadow: Elev.card,
+                ),
+                child: Center(
+                  child: Container(
+                    width: 78,
+                    height: 78,
+                    decoration: BoxDecoration(
+                      color: iconColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, size: 38, color: iconColor),
+                  ),
+                ),
               ),
               const SizedBox(height: Sp.x6),
               Text(
@@ -1118,7 +1255,7 @@ class EmptyHero extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: dm(14, color: kMuted),
+                style: dm(14, color: kMuted, height: 1.45),
               ),
               if (actionLabel != null) ...[
                 const SizedBox(height: Sp.x6),

@@ -60,7 +60,7 @@ class ProfilePage extends StatelessWidget {
         final n = app.addresses.length;
         return GlassHeaderColumn(
           children: [
-            PageHeader(title: 'My profile', onBack: () => shellIndex.value = 0),
+            PageHeader(title: 'Account', onBack: () => shellIndex.value = 0),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(
@@ -70,7 +70,17 @@ class ProfilePage extends StatelessWidget {
                   navHeight + Sp.x6,
                 ),
                 children: [
-                  _ProfileCard(onEdit: () => _edit(context)),
+                  const FormSectionHeader(
+                    title: 'My Profile',
+                    subtitle:
+                        'Manage your orders, delivery addresses & payment methods.',
+                  ),
+                  _ProfileCard(
+                    onEdit: () => _edit(context),
+                    onOrders: () => _open(context, const OrdersPage()),
+                    onSaved: () => shellIndex.value = 3,
+                    onCart: () => shellIndex.value = 2,
+                  ),
                   const SizedBox(height: Sp.x6),
                   const _GroupTitle('My account'),
                   _Group(
@@ -79,7 +89,8 @@ class ProfilePage extends StatelessWidget {
                         icon: Icons.receipt_long_outlined,
                         color: kAccent,
                         title: 'My orders',
-                        subtitle: 'Already have ${app.orders.length} orders',
+                        subtitle:
+                            '${app.orders.length} ${app.orders.length == 1 ? 'order' : 'orders'} placed',
                         onTap: () => _open(context, const OrdersPage()),
                       ),
                       _Row(
@@ -88,7 +99,7 @@ class ProfilePage extends StatelessWidget {
                         title: 'Shipping addresses',
                         subtitle: n == 0
                             ? 'No addresses yet'
-                            : '$n ${n == 1 ? 'address' : 'addresses'}',
+                            : '$n ${n == 1 ? 'address' : 'addresses'} saved',
                         onTap: () => _open(context, const AddressesPage()),
                       ),
                       _Row(
@@ -104,7 +115,7 @@ class ProfilePage extends StatelessWidget {
                         icon: Icons.star_outline_rounded,
                         color: kWarning,
                         title: 'My reviews',
-                        subtitle: 'Reviews for ${app.reviews.length} items',
+                        subtitle: '${app.reviews.length} product reviews',
                         onTap: () => _open(context, const ReviewsPage()),
                         last: true,
                       ),
@@ -122,7 +133,7 @@ class ProfilePage extends StatelessWidget {
                         onTap: () => _open(context, const SettingsPage()),
                       ),
                       _Row(
-                        icon: Icons.help_outline,
+                        icon: Icons.help_outline_rounded,
                         color: kInfo,
                         title: 'Help & support',
                         subtitle: 'FAQs and contact',
@@ -141,15 +152,16 @@ class ProfilePage extends StatelessWidget {
                         (_) => false,
                       );
                     },
-                    icon: const Icon(Icons.logout, size: 20),
+                    icon: const Icon(Icons.logout_rounded, size: 19),
                     label: Text(
                       'Log out',
                       style: dm(14, weight: FontWeight.w700, color: kDanger),
                     ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: kDanger,
+                      backgroundColor: kSurface,
                       minimumSize: const Size.fromHeight(Sp.control),
-                      side: const BorderSide(color: kDanger),
+                      side: BorderSide(color: kDanger.withValues(alpha: 0.35)),
                       shape: const StadiumBorder(),
                     ),
                   ),
@@ -164,13 +176,22 @@ class ProfilePage extends StatelessWidget {
 }
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.onEdit});
+  const _ProfileCard({
+    required this.onEdit,
+    required this.onOrders,
+    required this.onSaved,
+    required this.onCart,
+  });
   final VoidCallback onEdit;
+  final VoidCallback onOrders;
+  final VoidCallback onSaved;
+  final VoidCallback onCart;
 
   @override
   Widget build(BuildContext context) {
     final name = app.name.isEmpty ? 'Guest' : app.name;
-    return GlassBox(
+    return SurfaceCard(
+      radius: Rd.xl,
       padding: const EdgeInsets.all(Sp.x5),
       child: Column(
         children: [
@@ -178,17 +199,20 @@ class _ProfileCard extends StatelessWidget {
             children: [
               Container(
                 padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: kBrandGreen.withValues(alpha: 0.3),
+                    width: 2,
+                  ),
                 ),
                 child: CircleAvatar(
-                  radius: 32,
+                  radius: 30,
                   backgroundColor: kBrandGreen,
                   child: Text(
                     name[0].toUpperCase(),
                     style: urbanist(
-                      26,
+                      24,
                       weight: FontWeight.w800,
                       color: Colors.white,
                     ),
@@ -219,18 +243,19 @@ class _ProfileCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: Sp.x3,
-                          vertical: Sp.x1,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: kSurfaceMuted,
                           borderRadius: BorderRadius.circular(Rd.pill),
+                          border: Border.all(color: kBorder),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
                               Icons.edit_outlined,
-                              size: 14,
+                              size: 13,
                               color: kInk,
                             ),
                             const SizedBox(width: Sp.x1),
@@ -254,11 +279,11 @@ class _ProfileCard extends StatelessWidget {
           const SizedBox(height: Sp.x5),
           Row(
             children: [
-              _Stat('${app.orders.length}', 'Orders'),
+              _Stat('${app.orders.length}', 'Orders', onTap: onOrders),
               const SizedBox(width: Sp.x2),
-              _Stat('${app.favorites.length}', 'Saved'),
+              _Stat('${app.favorites.length}', 'Saved', onTap: onSaved),
               const SizedBox(width: Sp.x2),
-              _Stat('${app.cartCount}', 'In cart'),
+              _Stat('${app.cartCount}', 'In cart', onTap: onCart),
             ],
           ),
         ],
@@ -268,26 +293,39 @@ class _ProfileCard extends StatelessWidget {
 }
 
 class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label);
+  const _Stat(this.value, this.label, {required this.onTap});
   final String value;
   final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: Sp.x3),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(Rd.lg),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: urbanist(22, weight: FontWeight.w800, color: kInk),
-          ),
-          Text(label, style: dm(12, color: kMuted)),
-        ],
+    child: Tappable(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+        decoration: BoxDecoration(
+          color: kSurfaceMuted,
+          borderRadius: BorderRadius.circular(Rd.lg),
+          border: Border.all(color: kBorder),
+        ),
+        child: Column(
+          children: [
+            Text(
+              value,
+              style: urbanist(
+                22,
+                weight: FontWeight.w800,
+                color: kInk,
+                tabular: true,
+              ),
+            ),
+            Text(
+              label,
+              style: dm(12, weight: FontWeight.w500, color: kMuted),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -302,7 +340,12 @@ class _GroupTitle extends StatelessWidget {
     padding: const EdgeInsets.only(left: Sp.x1, bottom: Sp.x2),
     child: Text(
       text.toUpperCase(),
-      style: dm(12, weight: FontWeight.w700, color: kSubtle),
+      style: dm(
+        11,
+        weight: FontWeight.w800,
+        color: kSubtle,
+        spacing: 0.7,
+      ),
     ),
   );
 }
@@ -314,10 +357,8 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SurfaceCard(
     padding: EdgeInsets.zero,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(Rd.lg),
-      child: Column(children: children),
-    ),
+    radius: Rd.lg,
+    child: Column(children: children),
   );
 }
 
@@ -346,7 +387,7 @@ class _Row extends StatelessWidget {
         decoration: BoxDecoration(
           border: last
               ? null
-              : const Border(bottom: BorderSide(color: kBarGrey)),
+              : const Border(bottom: BorderSide(color: kBorder)),
         ),
         child: Row(
           children: [
@@ -357,7 +398,7 @@ class _Row extends StatelessWidget {
                 color: color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(Rd.md),
               ),
-              child: Icon(icon, size: 22, color: color),
+              child: Icon(icon, size: 21, color: color),
             ),
             const SizedBox(width: Sp.x3),
             Expanded(
@@ -377,7 +418,7 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: kSubtle),
+            const Icon(Icons.chevron_right_rounded, color: kSubtle),
           ],
         ),
       ),

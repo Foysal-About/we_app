@@ -1,64 +1,87 @@
-import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'design.dart';
+import 'transitions.dart';
 
 export 'design.dart';
+export 'transitions.dart';
 
 // --- Brand palette ---------------------------------------------------------
 const kBrandGreen = Color(0xFF0D9032); // primary actions, active states
-const kBuyGreen = Color(0xFF0E6B2B); // strong confirm (Buy Now)
-const kDarkGreen = Color(0xFF1F5E2F); // deep surfaces
-const kGreen = Color(0xFF369B36); // success text / icons
+const kBuyGreen = Color(0xFF0A6B29); // strong confirm (Buy Now)
+const kDarkGreen = Color(0xFF144522); // deep surfaces
+const kGreen = Color(0xFF28963C); // success text / icons
 const kAccent = Color(0xFFE36B35); // promos, badges, selection outline
-const kBrown = Color(0xFF8E2A14); // add-to-cart
+const kBrown = Color(0xFF8E2A14); // add-to-cart accent
 
-// --- Neutrals & text -------------------------------------------------------
-const kInk = Color(0xFF292927); // primary text and icons
-const kMuted = Color(0xFF5F5F5A); // secondary text (contrast ≈ 6:1 on white)
-const kSubtle = Color(0xFF85857F); // captions, disabled
-const kBarGrey = Color(0x293C3C43); // fields, chips, dividers (translucent)
-const kPanel = Color(0x80FFFFFF); // glass inset panel
+// --- Neutrals & surfaces ---------------------------------------------------
+const kInk = Color(0xFF1A1F1B); // primary text and icons
+const kMuted = Color(0xFF5A625C); // secondary text
+const kSubtle = Color(0xFF848C86); // captions, disabled
+const kCanvas = Color(0xFFF3F6F3); // crisp light architectural canvas
+const kSurface = Color(0xFFFFFFFF); // elevated card surface
+const kSurfaceMuted = Color(0xFFEDF1ED); // inset wells inside cards
+const kBorder = Color(0xFFE2E7E2); // 1px hairline border
+const kBarGrey = Color(0x1F2C352E); // subtle dividers / tracks
+const kPanel = Color(0xFFF0F4F0); // inset container fill
 
 // --- Surface tints (per product family) ------------------------------------
-const kBeige = Color(0xFFFBF0E9);
-const kPeach = Color(0xFFF9D2B8);
-const kMint = Color(0xFFC4ECD7);
-const kSoftGreen = Color(0xFFDDEFD9); // success / applied tint
-const kSoftPeach = Color(0xFFFFE2CF); // warm gradient end
+const kBeige = Color(0xFFF7ECE4);
+const kPeach = Color(0xFFF8DFCE);
+const kMint = Color(0xFFD5F0E1);
+const kSoftGreen = Color(0xFFDDF1E1); // success / applied tint
+const kSoftPeach = Color(0xFFFFE5D4); // warm gradient end
 const kFavorite = Color(0xFFE53935); // filled heart
 
 // Light ends of the promo gradients.
-const kAccentLight = Color(0xFFF2A154);
-const kGreenLight = Color(0xFF5CBF6B);
-const kDarkGreenLight = Color(0xFF3F8F4F);
+const kAccentLight = Color(0xFFF49A4E);
+const kGreenLight = Color(0xFF39B55A);
+const kDarkGreenLight = Color(0xFF2B7A43);
 const kFacebook = Color(0xFF1877F2);
 
 // --- Status ----------------------------------------------------------------
 const kDanger = Color(0xFFD32F2F);
 const kWarning = Color(0xFFE08A00);
-const kInfo = Color(0xFF53D5FF);
+const kInfo = Color(0xFF0EA5E9);
 
 const kTaka = '৳';
 
-/// Body text on the type scale (regular by default).
+/// Semantic body/label text (Inter, fixed font scale).
 TextStyle dm(
   double size, {
   FontWeight weight = FontWeight.w400,
-  Color color = Colors.black,
+  Color color = kInk,
   double? height,
   double? spacing,
-}) => typeStyle(size, weight: weight, color: color);
+  bool tabular = false,
+}) => typeStyle(
+  size,
+  weight: weight,
+  color: color,
+  height: height,
+  spacing: spacing,
+  tabular: tabular,
+  friendly: false,
+);
 
-/// Headings on the same scale (medium by default). Kept as a separate name
-/// so call sites read as "heading", but it is the same family and scale.
+/// Consumer headings & prices (friendly rounded style with tight tracking).
 TextStyle urbanist(
   double size, {
-  FontWeight weight = FontWeight.w600,
-  Color color = Colors.black,
+  FontWeight weight = FontWeight.w700,
+  Color color = kInk,
   double? height,
-}) => typeStyle(size, weight: weight, color: color);
+  double? spacing,
+  bool tabular = false,
+}) => typeStyle(
+  size,
+  weight: weight,
+  color: color,
+  height: height,
+  spacing: spacing,
+  tabular: tabular,
+  friendly: true,
+);
 
 /// Estimated delivery date, a few days from now (e.g. "3 Dec").
 String deliveryEta([int days = 5]) {
@@ -82,18 +105,21 @@ String deliveryEta([int days = 5]) {
 
 String money(double v) => '$kTaka${v.toStringAsFixed(2)}';
 
+/// Formats currency cleanly without trailing `.00` for whole numbers.
+String moneyCompact(double v) =>
+    v % 1 == 0 ? '$kTaka${v.toStringAsFixed(0)}' : money(v);
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: kBrandGreen,
     primary: kBrandGreen,
-    surface: Colors.white,
+    surface: kSurface,
     error: kDanger,
   );
   final text = buildTextTheme(kInk);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    // Soft panel behind pages made of cards; free-form pages set white.
     scaffoldBackgroundColor: Colors.transparent,
     textTheme: text,
     primaryTextTheme: text,
@@ -102,16 +128,27 @@ ThemeData buildTheme() {
       systemOverlayStyle: SystemUiOverlayStyle.dark,
       backgroundColor: Colors.transparent,
     ),
-    // iOS-style slide + swipe-back on every platform for one navigation feel.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: SmoothPageTransitionsBuilder(
+          backgroundColor: kCanvas,
+          primaryGlow: kBrandGreen,
+          accentGlow: kAccent,
+        ),
+        TargetPlatform.iOS: SmoothPageTransitionsBuilder(
+          backgroundColor: kCanvas,
+          primaryGlow: kBrandGreen,
+          accentGlow: kAccent,
+        ),
+        TargetPlatform.macOS: SmoothPageTransitionsBuilder(
+          backgroundColor: kCanvas,
+          primaryGlow: kBrandGreen,
+          accentGlow: kAccent,
+        ),
       },
     ),
     dividerTheme: const DividerThemeData(
-      color: kBarGrey,
+      color: kBorder,
       thickness: 1,
       space: 1,
     ),
@@ -126,24 +163,24 @@ ThemeData buildTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.lg)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Colors.white.withValues(alpha: 0.85),
+      backgroundColor: kSurface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Rd.xl)),
       titleTextStyle: text.titleLarge,
       contentTextStyle: text.bodyMedium,
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: kBarGrey,
-      selectedColor: kBrandGreen.withValues(alpha: 0.16),
-      side: BorderSide.none,
+      backgroundColor: kSurfaceMuted,
+      selectedColor: kBrandGreen.withValues(alpha: 0.14),
+      side: const BorderSide(color: kBorder),
       shape: const StadiumBorder(),
       labelStyle: typeStyle(12, weight: FontWeight.w600, color: kInk),
-      padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
+      padding: const EdgeInsets.symmetric(horizontal: Sp.x2),
     ),
-    bottomSheetTheme: BottomSheetThemeData(
-      backgroundColor: Colors.white.withValues(alpha: 0.8),
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.xxl)),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: kSurface,
+      showDragHandle: false,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Rd.sheet)),
       ),
     ),
     switchTheme: SwitchThemeData(

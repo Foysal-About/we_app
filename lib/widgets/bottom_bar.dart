@@ -6,8 +6,8 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import 'common.dart';
 
-/// Floating liquid-glass tab bar with a sliding glass lens on the active tab;
-/// content scrolls behind the glass (Scaffold.extendBody).
+/// Floating frosted-glass tab dock with a sliding active pill and separate
+/// quick-search button; content scrolls cleanly beneath (Scaffold.extendBody).
 class WeBottomBar extends StatefulWidget {
   const WeBottomBar({super.key, required this.index, required this.onChanged});
   final int index;
@@ -36,7 +36,6 @@ class _WeBottomBarState extends State<WeBottomBar> {
   static const _height = WeBottomBar._height;
   static const _pad = 6.0;
 
-  // Hold-and-drag state: while held, the glass lens follows the finger.
   bool _held = false;
   double _slot = 0;
   double _lensLeft = 0;
@@ -88,9 +87,9 @@ class _WeBottomBarState extends State<WeBottomBar> {
           children: [
             Expanded(
               child: LiquidGlass(
-                radius: 36,
-                blur: 16,
-                opacity: 0.3,
+                radius: 34,
+                blur: 20,
+                opacity: 0.84,
                 child: SizedBox(
                   height: _height,
                   child: LayoutBuilder(
@@ -113,12 +112,10 @@ class _WeBottomBarState extends State<WeBottomBar> {
                           child: Stack(
                             clipBehavior: Clip.none,
                             children: [
-                              // Glass lens under the active tab; lifts and
-                              // follows the finger while held.
                               AnimatedPositioned(
                                 duration: _held
                                     ? Duration.zero
-                                    : const Duration(milliseconds: 360),
+                                    : const Duration(milliseconds: 320),
                                 curve: Curves.easeOutBack,
                                 left: _held
                                     ? _lensLeft
@@ -127,19 +124,24 @@ class _WeBottomBarState extends State<WeBottomBar> {
                                 bottom: 0,
                                 width: slot,
                                 child: AnimatedOpacity(
-                                  duration: const Duration(milliseconds: 200),
+                                  duration: const Duration(milliseconds: 180),
                                   opacity: pos < 0 && !_held ? 0 : 1,
                                   child: AnimatedScale(
-                                    scale: _held ? 1.22 : 1,
-                                    duration: const Duration(milliseconds: 220),
+                                    scale: _held ? 1.08 : 1,
+                                    duration: const Duration(milliseconds: 200),
                                     curve: Curves.easeOutBack,
-                                    child: LiquidGlass(
-                                      radius: 30,
-                                      blur: 1.5,
-                                      magnify: _held ? 1.3 : 1.1,
-                                      opacity: _held ? 0.3 : 0.12,
-                                      shadow: _held,
-                                      child: const SizedBox.expand(),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: kBrandGreen.withValues(
+                                          alpha: _held ? 0.18 : 0.12,
+                                        ),
+                                        borderRadius: BorderRadius.circular(28),
+                                        border: Border.all(
+                                          color: kBrandGreen.withValues(
+                                            alpha: 0.18,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -162,10 +164,9 @@ class _WeBottomBarState extends State<WeBottomBar> {
                                             : t == 3
                                             ? app.favorites.length
                                             : 0,
-                                        badgeColor: t == 2 ? kFavorite : kInfo,
-                                        badgeTextColor: t == 2
-                                            ? Colors.white
-                                            : kInk,
+                                        badgeColor:
+                                            t == 2 ? kBrandGreen : kFavorite,
+                                        badgeTextColor: Colors.white,
                                       ),
                                     ),
                                 ],
@@ -186,55 +187,60 @@ class _WeBottomBarState extends State<WeBottomBar> {
                 button: true,
                 selected: active,
                 label: 'Search',
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    onChanged(1);
-                  },
-                  child: AnimatedScale(
-                    scale: active ? 1.08 : 1,
-                    duration: const Duration(milliseconds: 260),
-                    curve: Curves.easeOutBack,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                  color: kBrandGreen.withValues(alpha: 0.35),
-                                  blurRadius: 20,
-                                ),
-                              ]
-                            : null,
-                      ),
-                      child: SizedBox(
-                        width: _height,
-                        height: _height,
-                        child: LiquidGlass(
-                          radius: _height / 2,
-                          blur: 16,
-                          opacity: 0.3,
-                          child: Center(
-                            child: TweenAnimationBuilder<Color?>(
-                              tween: ColorTween(
-                                end: active ? kBrandGreen : kInk,
+                child: Tappable(
+                  onTap: () => onChanged(1),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOutCubic,
+                    width: _height,
+                    height: _height,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: active
+                          ? [
+                              BoxShadow(
+                                color: kBrandGreen.withValues(alpha: 0.35),
+                                blurRadius: 20,
+                                offset: const Offset(0, 6),
                               ),
-                              duration: const Duration(milliseconds: 220),
-                              builder: (_, c, _) => SvgPicture.asset(
+                            ]
+                          : Elev.raised,
+                    ),
+                    child: active
+                        ? Container(
+                            decoration: const BoxDecoration(
+                              color: kBrandGreen,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: SvgPicture.asset(
                                 _icons[1]!,
-                                width: 26,
-                                height: 26,
-                                colorFilter: ColorFilter.mode(
-                                  c!,
+                                width: 24,
+                                height: 24,
+                                colorFilter: const ColorFilter.mode(
+                                  Colors.white,
+                                  BlendMode.srcIn,
+                                ),
+                              ),
+                            ),
+                          )
+                        : LiquidGlass(
+                            radius: _height / 2,
+                            blur: 20,
+                            opacity: 0.84,
+                            shadow: false,
+                            child: Center(
+                              child: SvgPicture.asset(
+                                _icons[1]!,
+                                width: 24,
+                                height: 24,
+                                colorFilter: const ColorFilter.mode(
+                                  kInk,
                                   BlendMode.srcIn,
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    ),
                   ),
                 ),
               ),
@@ -267,7 +273,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const color = kInk;
+    final color = active ? kBrandGreen : kMuted;
     return Semantics(
       button: true,
       selected: active,
@@ -282,11 +288,15 @@ class _NavItem extends StatelessWidget {
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  icon,
-                  width: 24,
-                  height: 24,
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                AnimatedScale(
+                  scale: active ? 1.06 : 1,
+                  duration: const Duration(milliseconds: 180),
+                  child: SvgPicture.asset(
+                    icon,
+                    width: 22,
+                    height: 22,
+                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                  ),
                 ),
                 const SizedBox(height: 3),
                 Text(
@@ -294,7 +304,7 @@ class _NavItem extends StatelessWidget {
                   maxLines: 1,
                   style: dm(
                     11,
-                    weight: active ? FontWeight.w700 : FontWeight.w500,
+                    weight: active ? FontWeight.w700 : FontWeight.w600,
                     color: color,
                   ),
                 ),
@@ -302,25 +312,26 @@ class _NavItem extends StatelessWidget {
             ),
             if (badge > 0)
               Positioned(
-                right: 12,
-                top: 6,
+                right: 10,
+                top: 5,
                 child: IgnorePointer(
                   child: Container(
-                    height: 16,
-                    constraints: const BoxConstraints(minWidth: 16),
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.x1),
+                    height: 17,
+                    constraints: const BoxConstraints(minWidth: 17),
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: badgeColor,
                       borderRadius: BorderRadius.circular(Rd.pill),
-                      border: Border.all(color: Colors.white, width: 1.2),
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
                     child: Text(
                       badge > 99 ? '99+' : '$badge',
                       style: dm(
-                        8.5,
-                        weight: FontWeight.w700,
+                        9,
+                        weight: FontWeight.w800,
                         color: badgeTextColor,
+                        tabular: true,
                       ),
                     ),
                   ),
