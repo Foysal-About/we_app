@@ -301,7 +301,9 @@ class _ReviewCard extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.45),
+                  color: p.photo
+                      ? kSurfaceMuted
+                      : p.tint.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(Rd.md),
                 ),
                 child: ProductImage.of(p),

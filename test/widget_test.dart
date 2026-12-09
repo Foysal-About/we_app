@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:we_app/core/app_state.dart';
 import 'package:we_app/core/models.dart';
 import 'package:we_app/main.dart';
@@ -9,8 +8,6 @@ import 'package:we_app/pages/home_page.dart';
 import 'package:we_app/widgets/common.dart';
 
 void main() {
-  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
-
   testWidgets('login without validation -> checkout -> order details', (
     tester,
   ) async {
@@ -141,18 +138,19 @@ void main() {
     await tester.tap(find.text('Login').last);
     await settle();
 
-    // Filter to Deals via quick browse and verify Geo Bag appears.
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    // Search icon opens the search bar; searching finds Geo Bag.
+    await tester.tap(find.byIcon(Icons.search_rounded));
     await settle();
-    await tester.tap(find.text('Special Deals'));
+    await tester.enterText(find.byType(TextField), 'Geo');
     await settle();
-    expect(find.text('Special Offers'), findsOneWidget);
-    expect(find.text('Geo Bag'), findsOneWidget);
+    expect(find.text('Geo Bag'), findsWidgets);
 
     // Quick-add Geo Bag from the product card.
     await tester.tap(find.byIcon(Icons.add_rounded).first);
     await settle();
     expect(app.cart['geobag'], 1);
+    await tester.tap(find.text('Cancel'));
+    await settle();
 
     // Switch to Favourites & Profile tabs, open Orders, Addresses, Cards.
     shellIndex.value = 3;
@@ -237,13 +235,12 @@ void main() {
     await settle();
     expect(find.text('BRANDS'), findsOneWidget);
 
-    // Quick browse button opens Variant B Handleless Close-X sheet.
-    await tester.tap(find.byIcon(Icons.tune_rounded));
+    // Search icon opens the search bar, Cancel closes it.
+    await tester.tap(find.byIcon(Icons.search_rounded));
     await settle();
-    expect(find.text('Browse & Quick Actions'), findsOneWidget);
-    expect(find.text('POPULAR'), findsOneWidget);
-    await tester.tap(find.text('Special Deals'));
+    expect(find.byType(TextField), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await settle();
-    expect(find.text('Special Offers'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
 }

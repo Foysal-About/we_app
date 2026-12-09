@@ -7,10 +7,10 @@ import 'transitions.dart';
 export 'design.dart';
 export 'transitions.dart';
 
-// --- Brand palette ---------------------------------------------------------
-const kBrandGreen = Color(0xFF0D9032); // primary actions, active states
-const kBuyGreen = Color(0xFF0A6B29); // strong confirm (Buy Now)
-const kDarkGreen = Color(0xFF144522); // deep surfaces
+// --- Brand palette (names kept from the old green brand; values are now the logo red) ---
+const kBrandGreen = Color(0xFFD9252C); // primary actions, active states
+const kBuyGreen = Color(0xFFB01E24); // strong confirm (Buy Now)
+const kDarkGreen = Color(0xFF5C1014); // deep surfaces
 const kGreen = Color(0xFF28963C); // success text / icons
 const kAccent = Color(0xFFE36B35); // promos, badges, selection outline
 const kBrown = Color(0xFF8E2A14); // add-to-cart accent
@@ -29,15 +29,15 @@ const kPanel = Color(0xFFF0F4F0); // inset container fill
 // --- Surface tints (per product family) ------------------------------------
 const kBeige = Color(0xFFF7ECE4);
 const kPeach = Color(0xFFF8DFCE);
-const kMint = Color(0xFFD5F0E1);
-const kSoftGreen = Color(0xFFDDF1E1); // success / applied tint
+const kMint = Color(0xFFFADADC);
+const kSoftGreen = Color(0xFFFBE3E4); // success / applied tint
 const kSoftPeach = Color(0xFFFFE5D4); // warm gradient end
 const kFavorite = Color(0xFFE53935); // filled heart
 
 // Light ends of the promo gradients.
 const kAccentLight = Color(0xFFF49A4E);
-const kGreenLight = Color(0xFF39B55A);
-const kDarkGreenLight = Color(0xFF2B7A43);
+const kGreenLight = Color(0xFFEF5A60);
+const kDarkGreenLight = Color(0xFF8A2227);
 const kFacebook = Color(0xFF1877F2);
 
 // --- Status ----------------------------------------------------------------
@@ -47,7 +47,7 @@ const kInfo = Color(0xFF0EA5E9);
 
 const kTaka = '৳';
 
-/// Semantic body/label text (Inter, fixed font scale).
+/// Semantic body/label text (SF Pro Rounded, fixed font scale).
 TextStyle dm(
   double size, {
   FontWeight weight = FontWeight.w400,
@@ -119,6 +119,7 @@ ThemeData buildTheme() {
   final text = buildTextTheme(kInk);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: kFontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: Colors.transparent,
     textTheme: text,

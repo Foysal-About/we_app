@@ -46,7 +46,8 @@ class HelpPage extends StatelessWidget {
               children: [
                 const FormSectionHeader(
                   title: 'Help & Support',
-                  subtitle: 'Contact our team or browse answers to common questions.',
+                  subtitle:
+                      'Contact our team or browse answers to common questions.',
                 ),
                 Row(
                   children: [
@@ -147,7 +148,10 @@ class _Contact extends StatelessWidget {
               child: Icon(icon, color: color, size: 20),
             ),
             const SizedBox(height: Sp.x2),
-            Text(label, style: dm(13, weight: FontWeight.w700, color: kInk)),
+            Text(
+              label,
+              style: dm(13, weight: FontWeight.w700, color: kInk),
+            ),
           ],
         ),
       ),

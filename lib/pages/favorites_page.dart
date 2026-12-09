@@ -70,14 +70,13 @@ class FavoritesPage extends StatelessWidget {
                         const SliverToBoxAdapter(
                           child: FormSectionHeader(
                             title: 'Favourites',
-                            subtitle: 'Saved materials ready for quick reordering.',
+                            subtitle:
+                                'Saved materials ready for quick reordering.',
                             horizontalPadding: Sp.page,
                           ),
                         ),
                         ProductGrid(items: items),
-                        const SliverToBoxAdapter(
-                          child: SizedBox(height: 124),
-                        ),
+                        const SliverToBoxAdapter(child: SizedBox(height: 124)),
                       ],
                     ),
             ),

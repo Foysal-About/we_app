@@ -8,52 +8,19 @@ import '../widgets/common.dart';
 import 'reviews_page.dart';
 
 class ProductDetailPage extends StatefulWidget {
-  const ProductDetailPage({
-    super.key,
-    required this.product,
-    this.sheetController,
-  });
+  const ProductDetailPage({super.key, required this.product});
   final Product product;
-
-  /// Scroll controller from the sheet route so dragging down closes it.
-  final ScrollController? sheetController;
 
   @override
   State<ProductDetailPage> createState() => _ProductDetailPageState();
 }
 
 class _ProductDetailPageState extends State<ProductDetailPage> {
-  late Product _p = widget.product;
+  late final Product _p = widget.product;
   int _qty = 1;
   int _idx = 0;
-  var _pages = PageController();
-  late final _scroll = widget.sheetController ?? ScrollController();
-
-  List<Product> get _siblings =>
-      products.where((p) => p.brandId == _p.brandId).toList();
-
-  void _select(Product p) {
-    setState(() {
-      _p = p;
-      _qty = 1;
-      _idx = 0;
-      _pages.dispose();
-      _pages = PageController();
-    });
-    if (_scroll.hasClients) {
-      _scroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-      );
-    }
-  }
-
-  void _step(int d) {
-    final list = _siblings;
-    final i = (list.indexOf(_p) + d) % list.length;
-    _select(list[i < 0 ? i + list.length : i]);
-  }
+  final _pages = PageController();
+  final _scroll = ScrollController();
 
   void _addToCart() {
     app.addToCart(_p.id, _qty);
@@ -135,7 +102,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   @override
   void dispose() {
     _pages.dispose();
-    if (widget.sheetController == null) _scroll.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -174,23 +141,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 child: _topBar(p),
               ),
               Positioned(
-                top: top + 6,
-                left: 0,
-                right: 0,
-                child: IgnorePointer(
-                  child: Center(
-                    child: Container(
-                      width: 100,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: kMuted.withValues(alpha: 0.32),
-                        borderRadius: BorderRadius.circular(Rd.pill),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
                 left: Sp.x4,
                 right: Sp.x4,
                 bottom: bottom < 12 ? 12 : bottom,
@@ -206,7 +156,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   // ------------------------------------------------------------------ hero
 
   Widget _hero(Product p, double top) {
-    final sibs = _siblings;
     final thumbs = p.images.length > 1;
     final base = thumbs ? 104.0 : 28.0;
     return SizedBox(
@@ -291,16 +240,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               },
             ),
           ),
-          if (sibs.length > 1) ...[
-            Positioned(
-              left: Sp.x2,
-              child: _Arrow(Icons.chevron_left_rounded, () => _step(-1)),
-            ),
-            Positioned(
-              right: Sp.x2,
-              child: _Arrow(Icons.chevron_right_rounded, () => _step(1)),
-            ),
-          ],
           if (thumbs)
             Positioned(
               left: 0,
@@ -435,26 +374,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: Sp.x2,
-            runSpacing: Sp.x2,
-            children: [
-              _Tag(
-                Icons.verified_outlined,
-                _brandName(p),
-                kSurfaceMuted,
-                kInk,
-              ),
-              const _Tag(
-                Icons.check_circle_outline_rounded,
-                'In stock',
-                kSoftGreen,
-                kBuyGreen,
-              ),
-              _Tag(Icons.category_outlined, p.category, kSurfaceMuted, kMuted),
-            ],
-          ),
-          const SizedBox(height: Sp.x3),
           Text(p.name, style: AppText.formTitle(kInk)),
           const SizedBox(height: Sp.x2),
           Row(
@@ -514,13 +433,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           children: [
                             Text(
                               money(p.oldPrice!),
-                              style: dm(
-                                13,
-                                color: kSubtle,
-                                tabular: true,
-                              ).copyWith(
-                                decoration: TextDecoration.lineThrough,
-                              ),
+                              style: dm(13, color: kSubtle, tabular: true)
+                                  .copyWith(
+                                    decoration: TextDecoration.lineThrough,
+                                  ),
                             ),
                             const SizedBox(width: Sp.x2),
                             Container(
@@ -606,10 +522,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      f,
-                      style: dm(14, color: kInk, height: 1.45),
-                    ),
+                    child: Text(f, style: dm(14, color: kInk, height: 1.45)),
                   ),
                 ],
               ),
@@ -622,8 +535,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               final specs = <(IconData, String, String)>[
                 (Icons.business_outlined, 'Brand', _brandName(p)),
                 (Icons.category_outlined, 'Category', p.category),
-                if (p.size != null)
-                  (Icons.straighten_rounded, 'Size', p.size!),
+                if (p.size != null) (Icons.straighten_rounded, 'Size', p.size!),
                 (Icons.inventory_2_outlined, 'Sold per', p.unit),
               ];
               return Wrap(
@@ -638,19 +550,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
           const SizedBox(height: Sp.x6),
           _reviews(p, reviews, avg),
-          const SizedBox(height: Sp.x6),
-          _title('You may also like'),
-          SizedBox(
-            height: 162,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              children: [
-                for (final o in products.where((x) => x.id != p.id))
-                  _Related(product: o, onTap: () => _select(o)),
-              ],
-            ),
-          ),
         ],
       ),
     );
@@ -934,34 +833,6 @@ class _GlassButton extends StatelessWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag(this.icon, this.label, this.bg, this.fg);
-  final IconData icon;
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: Sp.x3, vertical: 6),
-    decoration: BoxDecoration(
-      color: bg,
-      borderRadius: BorderRadius.circular(Rd.pill),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: fg),
-        const SizedBox(width: Sp.x1),
-        Text(
-          label,
-          style: dm(12, weight: FontWeight.w700, color: fg),
-        ),
-      ],
-    ),
-  );
-}
-
 class _Spec extends StatelessWidget {
   const _Spec({
     required this.width,
@@ -1040,7 +911,12 @@ class _QtyPill extends StatelessWidget {
             child: Center(
               child: Text(
                 '$value',
-                style: dm(15, weight: FontWeight.w800, color: kInk, tabular: true),
+                style: dm(
+                  15,
+                  weight: FontWeight.w800,
+                  color: kInk,
+                  tabular: true,
+                ),
               ),
             ),
           ),
@@ -1049,77 +925,6 @@ class _QtyPill extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Related extends StatelessWidget {
-  const _Related({required this.product, required this.onTap});
-  final Product product;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: Sp.x3),
-    child: SizedBox(
-      width: 132,
-      child: SurfaceCard(
-        onTap: onTap,
-        radius: Rd.lg,
-        padding: const EdgeInsets.all(Sp.x2 + 2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: product.photo
-                      ? kSurfaceMuted
-                      : product.tint.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(Rd.md),
-                ),
-                child: ProductImage.of(product),
-              ),
-            ),
-            const SizedBox(height: Sp.x2),
-            Text(
-              product.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: dm(12, weight: FontWeight.w700, color: kInk),
-            ),
-            Text(
-              moneyCompact(product.price),
-              style: urbanist(
-                14,
-                weight: FontWeight.w800,
-                color: kBuyGreen,
-                tabular: true,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _Arrow extends StatelessWidget {
-  const _Arrow(this.icon, this.onTap);
-  final IconData icon;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tappable(
-    onTap: onTap,
-    child: SizedBox(
-      width: Sp.control,
-      height: Sp.control,
-      child: Center(
-        child: GlassCircle(size: 36, child: Icon(icon, size: 22, color: kInk)),
-      ),
-    ),
-  );
 }
 
 class _ActionButton extends StatelessWidget {

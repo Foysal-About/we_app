@@ -190,10 +190,7 @@ class _SlideView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: Sp.x3),
-                  Text(
-                    slide.body,
-                    style: dm(15, color: kMuted, height: 1.5),
-                  ),
+                  Text(slide.body, style: dm(15, color: kMuted, height: 1.5)),
                 ],
               ),
             ),
@@ -376,9 +373,7 @@ class _IllustrationState extends State<_Illustration>
                   Row(
                     children: [
                       _badge(
-                        i == 0
-                            ? Icons.layers_rounded
-                            : Icons.grid_view_rounded,
+                        i == 0 ? Icons.layers_rounded : Icons.grid_view_rounded,
                         i == 0 ? kAccent : kBrandGreen,
                         size: 44,
                       ),
@@ -422,11 +417,7 @@ class _IllustrationState extends State<_Illustration>
                   alignment: Alignment.center,
                   child: Text(
                     'Place order',
-                    style: dm(
-                      13,
-                      weight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                    style: dm(13, weight: FontWeight.w700, color: Colors.white),
                   ),
                 ),
               ],

@@ -159,11 +159,7 @@ class _AuthPageState extends State<AuthPage>
           border: Border.all(color: kAccent.withValues(alpha: 0.25), width: 2),
           boxShadow: Elev.raised,
         ),
-        child: const Icon(
-          Icons.local_offer_rounded,
-          size: 64,
-          color: kAccent,
-        ),
+        child: const Icon(Icons.local_offer_rounded, size: 64, color: kAccent),
       ),
       title: 'Extra 10% Off First Order',
       subtitle:
@@ -332,8 +328,9 @@ class _AuthPageState extends State<AuthPage>
                             onFocus: _ensureCtaVisible,
                             onSubmitted: _isLogin ? (_) => _submit() : null,
                             suffix: IconButton(
-                              tooltip:
-                                  _hide ? 'Show password' : 'Hide password',
+                              tooltip: _hide
+                                  ? 'Show password'
+                                  : 'Hide password',
                               onPressed: () => setState(() => _hide = !_hide),
                               icon: AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 180),
@@ -461,15 +458,16 @@ class _AuthPageState extends State<AuthPage>
                                         ),
                                         TextSpan(
                                           text: _isLogin ? 'Sign Up' : 'Log In',
-                                          style: dm(
-                                            13,
-                                            weight: FontWeight.w700,
-                                            color: kBrandGreen,
-                                          ).copyWith(
-                                            decoration:
-                                                TextDecoration.underline,
-                                            decorationColor: kBrandGreen,
-                                          ),
+                                          style:
+                                              dm(
+                                                13,
+                                                weight: FontWeight.w700,
+                                                color: kBrandGreen,
+                                              ).copyWith(
+                                                decoration:
+                                                    TextDecoration.underline,
+                                                decorationColor: kBrandGreen,
+                                              ),
                                         ),
                                       ],
                                     ),
@@ -492,14 +490,16 @@ class _AuthPageState extends State<AuthPage>
                                     ),
                                     child: Text(
                                       'Forgot Password?',
-                                      style: dm(
-                                        13,
-                                        weight: FontWeight.w500,
-                                        color: kMuted,
-                                      ).copyWith(
-                                        decoration: TextDecoration.underline,
-                                        decorationColor: kMuted,
-                                      ),
+                                      style:
+                                          dm(
+                                            13,
+                                            weight: FontWeight.w500,
+                                            color: kMuted,
+                                          ).copyWith(
+                                            decoration:
+                                                TextDecoration.underline,
+                                            decorationColor: kMuted,
+                                          ),
                                     ),
                                   ),
                                 ),
@@ -576,10 +576,7 @@ class _LanguagePill extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [
-              Colors.white,
-              kBorder.withValues(alpha: 0.9),
-            ],
+            colors: [Colors.white, kBorder.withValues(alpha: 0.9)],
           ),
         ),
         padding: const EdgeInsets.all(1),

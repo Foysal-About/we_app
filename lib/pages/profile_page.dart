@@ -340,12 +340,7 @@ class _GroupTitle extends StatelessWidget {
     padding: const EdgeInsets.only(left: Sp.x1, bottom: Sp.x2),
     child: Text(
       text.toUpperCase(),
-      style: dm(
-        11,
-        weight: FontWeight.w800,
-        color: kSubtle,
-        spacing: 0.7,
-      ),
+      style: dm(11, weight: FontWeight.w800, color: kSubtle, spacing: 0.7),
     ),
   );
 }

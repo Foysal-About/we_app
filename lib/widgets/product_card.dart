@@ -24,19 +24,9 @@ class ProductCard extends StatelessWidget {
       child: SurfaceCard(
         radius: Rd.lg,
         padding: const EdgeInsets.all(Sp.x2),
-        onTap: () => showModalBottomSheet<void>(
-          context: context,
-          isScrollControlled: true,
-          backgroundColor: Colors.transparent,
-          sheetAnimationStyle: smoothSheetAnimation,
-          builder: (_) => FractionallySizedBox(
-            heightFactor: 0.94,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(Rd.sheet),
-              ),
-              child: ProductDetailPage(product: p),
-            ),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => ProductDetailPage(product: p),
           ),
         ),
         child: Column(
@@ -182,7 +172,7 @@ class ProductCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: AppText.sectionHeader(
                             kSubtle,
-                          ).copyWith(fontSize: 10),
+                          ).copyWith(fontSize: 11),
                         ),
                       ),
                       Container(
@@ -196,7 +186,7 @@ class ProductCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Text(
                         'In stock',
-                        style: dm(11, weight: FontWeight.w600, color: kGreen),
+                        style: dm(12, weight: FontWeight.w600, color: kGreen),
                       ),
                     ],
                   ),
@@ -205,7 +195,7 @@ class ProductCard extends StatelessWidget {
                     p.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: urbanist(15, weight: FontWeight.w700, color: kInk),
+                    style: urbanist(17, weight: FontWeight.w700, color: kInk),
                   ),
                   const SizedBox(height: Sp.x2),
                   Row(
@@ -224,15 +214,12 @@ class ProductCard extends StatelessWidget {
                                 children: [
                                   Text(
                                     moneyCompact(p.price),
-                                    style: AppText.price(
-                                      18,
-                                      color: priceColor,
-                                    ),
+                                    style: AppText.price(20, color: priceColor),
                                   ),
                                   Text(
                                     ' /${p.unit}',
                                     style: dm(
-                                      11,
+                                      12,
                                       weight: FontWeight.w600,
                                       color: kMuted,
                                     ),
@@ -243,13 +230,10 @@ class ProductCard extends StatelessWidget {
                             if (onSale)
                               Text(
                                 moneyCompact(p.oldPrice!),
-                                style: dm(
-                                  11,
-                                  color: kSubtle,
-                                  tabular: true,
-                                ).copyWith(
-                                  decoration: TextDecoration.lineThrough,
-                                ),
+                                style: dm(12, color: kSubtle, tabular: true)
+                                    .copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
                               ),
                           ],
                         ),
@@ -331,7 +315,7 @@ class ProductGrid extends StatelessWidget {
           crossAxisCount: 2,
           crossAxisSpacing: Sp.x3,
           mainAxisSpacing: Sp.x3,
-          childAspectRatio: 0.65,
+          childAspectRatio: 0.62,
         ),
         itemCount: items.length,
         itemBuilder: (_, i) => _Reveal(

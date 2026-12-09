@@ -135,9 +135,7 @@ class CircleBackButton extends StatelessWidget {
                     Colors.white.withValues(alpha: 0.03),
                   ],
                 ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.24),
-                ),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
               )
             : BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.88),
@@ -190,12 +188,7 @@ class AppTopBar extends StatelessWidget {
     final fg = isGrad ? Colors.white : kInk;
 
     final row = Padding(
-      padding: EdgeInsets.fromLTRB(
-        Sp.x4,
-        top,
-        Sp.x4,
-        isGrad ? 10.0 : 0.0,
-      ),
+      padding: EdgeInsets.fromLTRB(Sp.x4, top, Sp.x4, isGrad ? 10.0 : 0.0),
       child: SizedBox(
         height: Sp.topBar,
         child: Stack(
@@ -230,10 +223,7 @@ class AppTopBar extends StatelessWidget {
                           subtitle!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: dm(
-                            13,
-                            color: fg.withValues(alpha: 0.75),
-                          ),
+                          style: dm(13, color: fg.withValues(alpha: 0.75)),
                         ),
                     ],
                   ),
@@ -472,8 +462,7 @@ class PageHeader extends StatelessWidget {
   final TopBarStyle style;
 
   /// Total height of the bar including the status-bar inset.
-  static double heightOf(BuildContext context) =>
-      AppTopBar.heightOf(context);
+  static double heightOf(BuildContext context) => AppTopBar.heightOf(context);
 
   @override
   Widget build(BuildContext context) {
@@ -1007,7 +996,10 @@ class GlassPanel extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: r,
         color: solid ? kSurface : tint.withValues(alpha: opacity),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.9), width: 1),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: 0.9),
+          width: 1,
+        ),
       ),
       child: child,
     );
@@ -1065,7 +1057,9 @@ class LiquidGlass extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.white.withValues(alpha: (opacity + 0.14).clamp(0, 1)),
+                    Colors.white.withValues(
+                      alpha: (opacity + 0.14).clamp(0, 1),
+                    ),
                     Colors.white.withValues(alpha: opacity.clamp(0, 1)),
                   ],
                 ),

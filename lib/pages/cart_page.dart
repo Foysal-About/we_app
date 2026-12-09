@@ -67,10 +67,7 @@ class _CartPageState extends State<CartPage> {
             .toList();
         return GlassHeaderColumn(
           children: [
-            PageHeader(
-              title: 'Cart',
-              onBack: () => shellIndex.value = 0,
-            ),
+            PageHeader(title: 'Cart', onBack: () => shellIndex.value = 0),
             const CheckoutSteps(current: 0),
             Expanded(
               child: items.isEmpty
@@ -335,7 +332,11 @@ class _CartCard extends StatelessWidget {
                         product.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: urbanist(15, weight: FontWeight.w700, color: kInk),
+                        style: urbanist(
+                          15,
+                          weight: FontWeight.w700,
+                          color: kInk,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -476,7 +477,11 @@ class _PromoCard extends StatelessWidget {
                 child: applied
                     ? Text(
                         '$code applied',
-                        style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
+                        style: dm(
+                          14,
+                          weight: FontWeight.w700,
+                          color: kBuyGreen,
+                        ),
                       )
                     : TextField(
                         controller: controller,

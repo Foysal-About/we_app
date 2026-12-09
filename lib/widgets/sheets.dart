@@ -325,11 +325,7 @@ class SheetHeader extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: kBorder),
                   ),
-                  child: const Icon(
-                    Icons.close_rounded,
-                    size: 17,
-                    color: kInk,
-                  ),
+                  child: const Icon(Icons.close_rounded, size: 17, color: kInk),
                 ),
               ),
             ),

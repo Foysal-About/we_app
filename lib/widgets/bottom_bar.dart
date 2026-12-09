@@ -164,8 +164,9 @@ class _WeBottomBarState extends State<WeBottomBar> {
                                             : t == 3
                                             ? app.favorites.length
                                             : 0,
-                                        badgeColor:
-                                            t == 2 ? kBrandGreen : kFavorite,
+                                        badgeColor: t == 2
+                                            ? kBrandGreen
+                                            : kFavorite,
                                         badgeTextColor: Colors.white,
                                       ),
                                     ),

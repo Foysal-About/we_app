@@ -159,10 +159,7 @@ class _NoteTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  note.body,
-                  style: dm(13, color: kMuted, height: 1.4),
-                ),
+                Text(note.body, style: dm(13, color: kMuted, height: 1.4)),
               ],
             ),
           ),

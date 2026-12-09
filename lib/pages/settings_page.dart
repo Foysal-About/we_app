@@ -27,7 +27,8 @@ class SettingsPage extends StatelessWidget {
                 children: [
                   const FormSectionHeader(
                     title: 'Settings',
-                    subtitle: 'Manage notifications, security & app preferences.',
+                    subtitle:
+                        'Manage notifications, security & app preferences.',
                   ),
                   const _Section('Notifications'),
                   _Switch(
@@ -121,10 +122,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Sp.x2, left: Sp.x1),
-    child: Text(
-      text.toUpperCase(),
-      style: AppText.sectionHeader(kSubtle),
-    ),
+    child: Text(text.toUpperCase(), style: AppText.sectionHeader(kSubtle)),
   );
 }
 
@@ -151,7 +149,10 @@ class _Switch extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: dm(14, weight: FontWeight.w700, color: kInk)),
+                Text(
+                  title,
+                  style: dm(14, weight: FontWeight.w700, color: kInk),
+                ),
                 Text(subtitle, style: dm(12, color: kMuted)),
               ],
             ),

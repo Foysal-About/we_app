@@ -3,7 +3,6 @@
 library;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Spacing scale (4pt base).
 abstract final class Sp {
@@ -73,30 +72,17 @@ abstract final class AppFont {
   static const double micro = 10;
 }
 
-TextStyle _friendlyFont({
-  required double fontSize,
-  required double height,
-  required double letterSpacing,
-  required FontWeight fontWeight,
-  required Color color,
-  List<FontFeature>? fontFeatures,
-}) => GoogleFonts.plusJakartaSans(
-  fontSize: fontSize,
-  height: height,
-  letterSpacing: letterSpacing,
-  fontWeight: fontWeight,
-  color: color,
-  fontFeatures: fontFeatures,
-).copyWith(fontFamilyFallback: const ['.SF Pro Rounded', 'SF Pro Rounded']);
+const kFontFamily = 'SF Pro Rounded';
 
-TextStyle _semanticFont({
+TextStyle _font({
   required double fontSize,
   required double height,
   required double letterSpacing,
   required FontWeight fontWeight,
   required Color color,
   List<FontFeature>? fontFeatures,
-}) => GoogleFonts.inter(
+}) => TextStyle(
+  fontFamily: kFontFamily,
   fontSize: fontSize,
   height: height,
   letterSpacing: letterSpacing,
@@ -159,8 +145,7 @@ TextStyle typeStyle(
   bool friendly = false,
 }) {
   final s = _snap(size);
-  final builder = friendly ? _friendlyFont : _semanticFont;
-  return builder(
+  return _font(
     fontSize: s.size,
     height: height ?? (s.line / s.size),
     letterSpacing: spacing ?? s.tracking,
@@ -170,7 +155,7 @@ TextStyle typeStyle(
   );
 }
 
-/// Semantic typography roles (Inter + friendly rounded display tokens).
+/// Semantic typography roles (SF Pro Rounded).
 abstract final class AppText {
   static TextStyle formTitle(Color color) => typeStyle(
     AppFont.display,
@@ -235,14 +220,13 @@ abstract final class AppText {
 
 /// Material text theme built from the same scale.
 TextTheme buildTextTheme(Color ink) {
-  TextStyle t(_Step s, FontWeight w, {bool friendly = false}) =>
-      (friendly ? _friendlyFont : _semanticFont)(
-        fontSize: s.size,
-        height: s.line / s.size,
-        letterSpacing: s.tracking,
-        fontWeight: w,
-        color: ink,
-      );
+  TextStyle t(_Step s, FontWeight w, {bool friendly = false}) => _font(
+    fontSize: s.size,
+    height: s.line / s.size,
+    letterSpacing: s.tracking,
+    fontWeight: w,
+    color: ink,
+  );
   return TextTheme(
     displayLarge: t(_hero, FontWeight.w800, friendly: true),
     displayMedium: t(_hero, FontWeight.w700, friendly: true),

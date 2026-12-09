@@ -146,7 +146,7 @@ class _CardTile extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: emerald
-                    ? const [Color(0xFF144522), Color(0xFF0B2A15)]
+                    ? const [Color(0xFF5C1014), Color(0xFF2E0709)]
                     : const [Color(0xFF2B3137), Color(0xFF14171A)],
               ),
               boxShadow: Elev.raised,
@@ -271,10 +271,7 @@ class _CardTile extends StatelessWidget {
               IconButton(
                 tooltip: 'Remove card',
                 onPressed: () => app.removeCard(card.id),
-                icon: const Icon(
-                  Icons.delete_outline_rounded,
-                  color: kSubtle,
-                ),
+                icon: const Icon(Icons.delete_outline_rounded, color: kSubtle),
               ),
             ],
           ),

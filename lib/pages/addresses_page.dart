@@ -50,7 +50,8 @@ class AddressesPage extends StatelessWidget {
                             )
                           : _AddressTile(
                               address: app.addresses[i - 1],
-                              onEdit: () => _edit(context, app.addresses[i - 1]),
+                              onEdit: () =>
+                                  _edit(context, app.addresses[i - 1]),
                             ),
                     ),
             ),

@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,10 +8,7 @@ import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
 import '../widgets/sheets.dart';
-import 'help_page.dart';
 import 'notifications_page.dart';
-import 'orders_page.dart';
-import 'product_detail_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -30,6 +25,7 @@ class _HomePageState extends State<HomePage> {
   final _offset = ValueNotifier<double>(0);
   final _query = TextEditingController();
   final _focus = FocusNode();
+  bool _open = false; // search bar is hidden until the search icon opens it
 
   @override
   void initState() {
@@ -42,12 +38,14 @@ class _HomePageState extends State<HomePage> {
 
   void _onFocus() {
     searchFocused.value = _focus.hasFocus;
+    if (!_focus.hasFocus && _query.text.isEmpty) _open = false;
     setState(() {});
   }
 
   void _cancelSearch() {
     _query.clear();
     _focus.unfocus();
+    setState(() => _open = false);
   }
 
   void _focusSearch() {
@@ -58,7 +56,7 @@ class _HomePageState extends State<HomePage> {
         curve: Curves.easeOutCubic,
       );
     }
-    _focus.requestFocus();
+    setState(() => _open = true); // field autofocuses once built
   }
 
   void _pickSuggestion(String v) {
@@ -94,156 +92,6 @@ class _HomePageState extends State<HomePage> {
       list = list.where((p) => p.oldPrice != null).toList();
     }
     return list;
-  }
-
-  void _openQuickBrowseSheet() {
-    showCloseSheet<void>(
-      context,
-      title: 'Browse & Quick Actions',
-      subtitle: 'Filter catalog or jump straight to your orders',
-      builder: (sheetCtx) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: ActionGridTile(
-                  icon: Icons.grid_view_rounded,
-                  title: 'All Materials',
-                  subtitle: '${products.length} construction supplies',
-                  color: kBrandGreen,
-                  selected: _brand == null && !_dealsOnly,
-                  onTap: () => closeSheetThen(sheetCtx, () {
-                    setState(() {
-                      _brand = null;
-                      _dealsOnly = false;
-                    });
-                  }),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ActionGridTile(
-                  icon: Icons.local_offer_outlined,
-                  title: 'Special Deals',
-                  subtitle: 'Price drops & promo packs',
-                  color: kAccent,
-                  selected: _dealsOnly,
-                  onTap: () => closeSheetThen(sheetCtx, () {
-                    setState(() {
-                      _brand = null;
-                      _dealsOnly = true;
-                    });
-                  }),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ActionGridTile(
-                  icon: Icons.foundation_rounded,
-                  title: 'Tiger Cement',
-                  subtitle: 'OPC & PCC 50kg bags',
-                  color: kDarkGreen,
-                  selected: _brand == 0,
-                  onTap: () => closeSheetThen(sheetCtx, () {
-                    setState(() {
-                      _dealsOnly = false;
-                      _brand = 0;
-                    });
-                  }),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: ActionGridTile(
-                  icon: Icons.layers_outlined,
-                  title: 'Geosynthetics',
-                  subtitle: 'Geo bags, sheets & rolls',
-                  color: kInfo,
-                  selected: _brand == 2,
-                  onTap: () => closeSheetThen(sheetCtx, () {
-                    setState(() {
-                      _dealsOnly = false;
-                      _brand = 2;
-                    });
-                  }),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Sp.x5),
-          Text('POPULAR', style: AppText.sectionHeader(kMuted)),
-          const SizedBox(height: Sp.x3),
-          SizedBox(
-            height: 94,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: 6,
-              separatorBuilder: (_, _) => const SizedBox(width: Sp.x3),
-              itemBuilder: (_, i) {
-                final p = products[i];
-                return QuickStripItem(
-                  label: p.name,
-                  visual: ProductImage.of(p, background: p.tint),
-                  onTap: () => closeSheetThen(sheetCtx, () {
-                    showModalBottomSheet<void>(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      sheetAnimationStyle: smoothSheetAnimation,
-                      builder: (_) => FractionallySizedBox(
-                        heightFactor: 0.94,
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(Rd.sheet),
-                          ),
-                          child: ProductDetailPage(product: p),
-                        ),
-                      ),
-                    );
-                  }),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: Sp.x4),
-          SheetLinkRow(
-            icon: Icons.receipt_long_outlined,
-            label: 'Track my orders',
-            subtitle: '${app.orders.length} orders on file',
-            iconColor: kBrandGreen,
-            onTap: () => closeSheetThen(sheetCtx, () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const OrdersPage()),
-              );
-            }),
-          ),
-          const SizedBox(height: Sp.x2),
-          SheetLinkRow(
-            icon: Icons.favorite_border_rounded,
-            label: 'Saved materials',
-            subtitle: '${app.favorites.length} favourites',
-            iconColor: kFavorite,
-            onTap: () => closeSheetThen(sheetCtx, () => shellIndex.value = 3),
-          ),
-          const SizedBox(height: Sp.x2),
-          SheetLinkRow(
-            icon: Icons.help_outline_rounded,
-            label: 'Help & site delivery info',
-            iconColor: kInfo,
-            onTap: () => closeSheetThen(sheetCtx, () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const HelpPage()),
-              );
-            }),
-          ),
-        ],
-      ),
-    );
   }
 
   void _openPromoHeroSheet() {
@@ -295,7 +143,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final items = _filteredItems();
     final q = _query.text.trim().toLowerCase();
-    final searching = _focus.hasFocus || q.isNotEmpty;
+    final searching = _open || _focus.hasFocus || q.isNotEmpty;
     final results = q.isEmpty
         ? const <Product>[]
         : products.where((p) {
@@ -317,13 +165,9 @@ class _HomePageState extends State<HomePage> {
       controller: _scroll,
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
-        SliverToBoxAdapter(
-          child: SizedBox(height: pinnedTop + Sp.x3),
-        ),
+        SliverToBoxAdapter(child: SizedBox(height: pinnedTop + Sp.x3)),
         if (searching && q.isEmpty)
-          SliverToBoxAdapter(
-            child: _Suggestions(onPick: _pickSuggestion),
-          )
+          SliverToBoxAdapter(child: _Suggestions(onPick: _pickSuggestion))
         else if (q.isNotEmpty) ...[
           SliverToBoxAdapter(
             child: Padding(
@@ -335,7 +179,7 @@ class _HomePageState extends State<HomePage> {
               ),
               child: Text(
                 '${results.length} ${results.length == 1 ? 'result' : 'results'} for "${_query.text.trim()}"',
-                style: dm(13, weight: FontWeight.w600, color: kMuted),
+                style: dm(14, weight: FontWeight.w600, color: kMuted),
               ),
             ),
           ),
@@ -381,9 +225,6 @@ class _HomePageState extends State<HomePage> {
                           Expanded(
                             child: _BrandTile(
                               brand: brands[i],
-                              count: products
-                                  .where((p) => p.brandId == brands[i].id)
-                                  .length,
                               selected: _brand == i,
                               onTap: () => setState(() {
                                 _dealsOnly = false;
@@ -405,7 +246,7 @@ class _HomePageState extends State<HomePage> {
                         Expanded(child: Text(sectionTitle, style: _label)),
                         Text(
                           '${items.length} ${items.length == 1 ? 'product' : 'products'}',
-                          style: dm(12, weight: FontWeight.w600, color: kMuted),
+                          style: dm(13, weight: FontWeight.w600, color: kMuted),
                         ),
                       ],
                     ),
@@ -442,7 +283,7 @@ class _HomePageState extends State<HomePage> {
             controller: _query,
             focus: _focus,
             searching: searching,
-            onBrowse: _openQuickBrowseSheet,
+            onSearch: _focusSearch,
             onCancel: _cancelSearch,
             onSubmit: app.addRecentSearch,
           ),
@@ -464,10 +305,7 @@ String greetingFor([DateTime? now]) {
 }
 
 class _PromoCarousel extends StatefulWidget {
-  const _PromoCarousel({
-    required this.onViewDeals,
-    required this.onPromoTap,
-  });
+  const _PromoCarousel({required this.onViewDeals, required this.onPromoTap});
   final VoidCallback onViewDeals;
   final VoidCallback onPromoTap;
 
@@ -544,13 +382,17 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                                       vertical: 3,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.18),
-                                      borderRadius: BorderRadius.circular(Rd.pill),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.18,
+                                      ),
+                                      borderRadius: BorderRadius.circular(
+                                        Rd.pill,
+                                      ),
                                     ),
                                     child: Text(
                                       'PROMO · WELCOME10',
                                       style: dm(
-                                        10,
+                                        11,
                                         weight: FontWeight.w800,
                                         color: Colors.white,
                                         spacing: 0.5,
@@ -563,7 +405,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: urbanist(
-                                      18,
+                                      20,
                                       weight: FontWeight.w800,
                                       color: Colors.white,
                                       height: 1.18,
@@ -575,8 +417,10 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: dm(
-                                      12,
-                                      color: Colors.white.withValues(alpha: 0.85),
+                                      13,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.85,
+                                      ),
                                     ),
                                   ),
                                 ],
@@ -658,7 +502,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                               child: Text(
                                 'FEATURED DEALS',
                                 style: dm(
-                                  10,
+                                  11,
                                   weight: FontWeight.w800,
                                   color: Colors.white,
                                   spacing: 0.5,
@@ -671,7 +515,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: urbanist(
-                                18,
+                                20,
                                 weight: FontWeight.w800,
                                 color: Colors.white,
                                 height: 1.18,
@@ -683,7 +527,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: dm(
-                                12,
+                                13,
                                 color: Colors.white.withValues(alpha: 0.9),
                               ),
                             ),
@@ -705,7 +549,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                           child: Text(
                             'View deals',
                             style: dm(
-                              12,
+                              13,
                               weight: FontWeight.w800,
                               color: kBrown,
                             ),
@@ -785,7 +629,7 @@ class _Suggestions extends StatelessWidget {
                       onPressed: app.clearRecentSearches,
                       child: Text(
                         'Clear',
-                        style: dm(13, weight: FontWeight.w600, color: kMuted),
+                        style: dm(14, weight: FontWeight.w600, color: kMuted),
                       ),
                     ),
                   ],
@@ -900,16 +744,12 @@ class _BellButton extends StatelessWidget {
             },
             child: GlassCircle(
               size: 38,
-              onDark: true,
+              onDark: false,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  const Icon(
-                    CupertinoIcons.bell,
-                    size: 18,
-                    color: Colors.white,
-                  ),
+                  const Icon(CupertinoIcons.bell, size: 18, color: kInk),
                   if (unread)
                     Positioned(
                       right: -1,
@@ -920,10 +760,7 @@ class _BellButton extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: kFavorite,
                           shape: BoxShape.circle,
-                          border: Border.all(
-                            color: kDarkGreen,
-                            width: 1.5,
-                          ),
+                          border: Border.all(color: kCanvas, width: 1.5),
                         ),
                       ),
                     ),
@@ -944,7 +781,7 @@ class _PinnedHomeHeader extends StatelessWidget {
     required this.controller,
     required this.focus,
     required this.searching,
-    required this.onBrowse,
+    required this.onSearch,
     required this.onCancel,
     required this.onSubmit,
   });
@@ -952,12 +789,12 @@ class _PinnedHomeHeader extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focus;
   final bool searching;
-  final VoidCallback onBrowse;
+  final VoidCallback onSearch;
   final VoidCallback onCancel;
   final ValueChanged<String> onSubmit;
 
   static double heightOf(BuildContext context) =>
-      MediaQuery.paddingOf(context).top + 6 + 46 + 10 + 42 + 10;
+      MediaQuery.paddingOf(context).top + 6 + 46 + 10;
 
   @override
   Widget build(BuildContext context) {
@@ -968,112 +805,98 @@ class _PinnedHomeHeader extends StatelessWidget {
       builder: (context, _) {
         final name = app.name.isNotEmpty ? app.name : 'Guest';
         return ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-            child: Container(
-              padding: EdgeInsets.fromLTRB(Sp.page, top + 6, Sp.page, 10),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0E2A19).withValues(alpha: 0.82),
-                border: Border(
-                  bottom: BorderSide(
-                    color: Colors.white.withValues(alpha: 0.12),
-                  ),
-                ),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedSize(
-                    duration: fast,
-                    curve: Curves.easeOutCubic,
-                    alignment: Alignment.topCenter,
-                    child: searching
-                        ? const SizedBox(width: double.infinity)
-                        : Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: SizedBox(
-                              height: 46,
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: Colors.white.withValues(alpha: 0.14),
-                                      border: Border.all(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.25,
-                                        ),
-                                      ),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      name[0].toUpperCase(),
-                                      style: urbanist(
-                                        14,
-                                        weight: FontWeight.w800,
-                                        color: Colors.white,
-                                      ),
+          child: Container(
+            padding: EdgeInsets.fromLTRB(Sp.page, top + 6, Sp.page, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: fast,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: searching
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: EdgeInsets.zero,
+                          child: SizedBox(
+                            height: 46,
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: kInk.withValues(alpha: 0.14),
+                                    border: Border.all(
+                                      color: kInk.withValues(alpha: 0.25),
                                     ),
                                   ),
-                                  const SizedBox(width: Sp.x3),
-                                  Expanded(
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          greetingFor(),
-                                          style: dm(
-                                            13,
-                                            weight: FontWeight.w500,
-                                            color: Colors.white.withValues(
-                                              alpha: 0.58,
-                                            ),
-                                            height: 1.15,
-                                          ),
-                                        ),
-                                        Text(
-                                          name,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: urbanist(
-                                            16,
-                                            weight: FontWeight.w600,
-                                            color: Colors.white,
-                                            height: 1.18,
-                                          ),
-                                        ),
-                                      ],
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    name[0].toUpperCase(),
+                                    style: urbanist(
+                                      14,
+                                      weight: FontWeight.w800,
+                                      color: kInk,
                                     ),
                                   ),
-                                  Semantics(
-                                    button: true,
-                                    label: 'Quick browse and filters',
-                                    child: Tappable(
-                                      pressedScale: 0.90,
-                                      onTap: onBrowse,
-                                      child: const GlassCircle(
-                                        size: 38,
-                                        onDark: true,
-                                        child: Icon(
-                                          Icons.tune_rounded,
-                                          size: 18,
-                                          color: Colors.white,
+                                ),
+                                const SizedBox(width: Sp.x3),
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        greetingFor(),
+                                        style: dm(
+                                          13,
+                                          weight: FontWeight.w500,
+                                          color: kInk.withValues(alpha: 0.82),
+                                          height: 1.15,
                                         ),
+                                      ),
+                                      Text(
+                                        name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: urbanist(
+                                          16,
+                                          weight: FontWeight.w600,
+                                          color: kInk,
+                                          height: 1.18,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Semantics(
+                                  button: true,
+                                  label: 'Search',
+                                  child: Tappable(
+                                    pressedScale: 0.90,
+                                    onTap: onSearch,
+                                    child: const GlassCircle(
+                                      size: 38,
+                                      onDark: false,
+                                      child: Icon(
+                                        Icons.search_rounded,
+                                        size: 18,
+                                        color: kInk,
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: Sp.x2),
-                                  const _BellButton(),
-                                ],
-                              ),
+                                ),
+                                const SizedBox(width: Sp.x2),
+                                const _BellButton(),
+                              ],
                             ),
                           ),
-                  ),
+                        ),
+                ),
+                if (searching)
                   Row(
                     children: [
                       Expanded(
@@ -1084,12 +907,12 @@ class _PinnedHomeHeader extends StatelessWidget {
                             right: Sp.x1,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(
+                            color: kInk.withValues(
                               alpha: searching ? 0.16 : 0.11,
                             ),
                             borderRadius: BorderRadius.circular(Rd.pill),
                             border: Border.all(
-                              color: Colors.white.withValues(
+                              color: kInk.withValues(
                                 alpha: searching ? 0.34 : 0.19,
                               ),
                             ),
@@ -1099,28 +922,27 @@ class _PinnedHomeHeader extends StatelessWidget {
                               Icon(
                                 Icons.search_rounded,
                                 size: 19,
-                                color: Colors.white.withValues(alpha: 0.85),
+                                color: kInk.withValues(alpha: 0.85),
                               ),
                               const SizedBox(width: Sp.x2 + 2),
                               Expanded(
                                 child: TextField(
                                   controller: controller,
                                   focusNode: focus,
+                                  autofocus: true,
                                   textInputAction: TextInputAction.search,
                                   onSubmitted: onSubmit,
-                                  cursorColor: Colors.white,
+                                  cursorColor: kInk,
                                   style: dm(
                                     14,
                                     weight: FontWeight.w500,
-                                    color: Colors.white,
+                                    color: kInk,
                                   ),
                                   decoration: InputDecoration.collapsed(
                                     hintText: 'Search cement, bricks, pavers…',
                                     hintStyle: dm(
                                       14,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.58,
-                                      ),
+                                      color: kInk.withValues(alpha: 0.58),
                                     ),
                                   ),
                                 ),
@@ -1142,9 +964,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                                         icon: Icon(
                                           Icons.cancel_rounded,
                                           size: 18,
-                                          color: Colors.white.withValues(
-                                            alpha: 0.72,
-                                          ),
+                                          color: kInk.withValues(alpha: 0.72),
                                         ),
                                       ),
                               ),
@@ -1164,7 +984,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                                   style: dm(
                                     14,
                                     weight: FontWeight.w700,
-                                    color: Colors.white,
+                                    color: kInk,
                                   ),
                                 ),
                               )
@@ -1172,8 +992,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                       ),
                     ],
                   ),
-                ],
-              ),
+              ],
             ),
           ),
         );
@@ -1185,12 +1004,10 @@ class _PinnedHomeHeader extends StatelessWidget {
 class _BrandTile extends StatelessWidget {
   const _BrandTile({
     required this.brand,
-    required this.count,
     required this.selected,
     required this.onTap,
   });
   final Brand brand;
-  final int count;
   final bool selected;
   final VoidCallback onTap;
 
@@ -1226,53 +1043,42 @@ class _BrandTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shortName = brand.title.replaceAll(' Products', '');
-    return Tappable(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x2, Sp.x2, Sp.x2 + 2),
-        decoration: BoxDecoration(
-          color: selected ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
-          borderRadius: BorderRadius.circular(Rd.lg),
-          border: Border.all(
-            color: selected ? kBrandGreen : kBorder,
-            width: selected ? 1.8 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: brand.title.replaceAll(' Products', ''),
+      child: Tappable(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x2, Sp.x2, Sp.x2 + 2),
+          decoration: BoxDecoration(
+            color: selected ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
+            borderRadius: BorderRadius.circular(Rd.lg),
+            border: Border.all(
+              color: selected ? kBrandGreen : kBorder,
+              width: selected ? 1.8 : 1,
+            ),
+            boxShadow: Elev.card,
           ),
-          boxShadow: Elev.card,
-        ),
-        child: Column(
-          children: [
-            Container(
-              height: 50,
-              width: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                color: kSurface,
-                borderRadius: BorderRadius.circular(Rd.md),
+          child: Column(
+            children: [
+              Container(
+                height: 50,
+                width: double.infinity,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: kSurface,
+                  borderRadius: BorderRadius.circular(Rd.md),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.cover,
+                  clipBehavior: Clip.hardEdge,
+                  child: SizedBox(width: 118, height: 70, child: _logo()),
+                ),
               ),
-              child: FittedBox(
-                fit: BoxFit.cover,
-                clipBehavior: Clip.hardEdge,
-                child: SizedBox(width: 118, height: 70, child: _logo()),
-              ),
-            ),
-            const SizedBox(height: Sp.x2),
-            Text(
-              shortName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: dm(
-                11,
-                weight: FontWeight.w700,
-                color: selected ? kBuyGreen : kInk,
-              ),
-            ),
-            Text(
-              '$count items',
-              style: dm(10, color: kMuted, tabular: true),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -329,10 +329,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Sp.x2),
-    child: Text(
-      text.toUpperCase(),
-      style: AppText.sectionHeader(kMuted),
-    ),
+    child: Text(text.toUpperCase(), style: AppText.sectionHeader(kMuted)),
   );
 }
 

@@ -17,10 +17,7 @@ class OrderDetailsPage extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          PageHeader(
-            title: 'Order #${o.id}',
-            style: TopBarStyle.gradient,
-          ),
+          PageHeader(title: 'Order #${o.id}', style: TopBarStyle.gradient),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(

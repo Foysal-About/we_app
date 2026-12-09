@@ -334,7 +334,12 @@ class _ItemRow extends StatelessWidget {
           ),
           Text(
             '× ${item.qty}',
-            style: dm(14, weight: FontWeight.w700, color: kMuted, tabular: true),
+            style: dm(
+              14,
+              weight: FontWeight.w700,
+              color: kMuted,
+              tabular: true,
+            ),
           ),
         ],
       ),
