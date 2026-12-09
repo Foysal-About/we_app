@@ -26,7 +26,10 @@ class OrderSuccessPage extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [kSoftGreen, kSoftGreen.withValues(alpha: 0)],
+                  colors: [
+                    kGreen.withValues(alpha: 0.10),
+                    kGreen.withValues(alpha: 0),
+                  ],
                 ),
               ),
             ),
@@ -36,7 +39,8 @@ class OrderSuccessPage extends StatelessWidget {
               SizedBox(height: MediaQuery.paddingOf(context).top + Sp.x4),
               const CheckoutSteps(current: 2),
               Expanded(
-                child: Center(
+                child: ContentWidth(
+                  maxWidth: 640,
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
                       horizontal: Sp.page,
@@ -51,18 +55,14 @@ class OrderSuccessPage extends StatelessWidget {
                           delay: 0.25,
                           child: Text(
                             'Order placed!',
-                            style: urbanist(
-                              28,
-                              weight: FontWeight.w800,
-                              color: kInk,
-                            ),
+                            style: AppText.formTitle(kInk),
                           ),
                         ),
                         const SizedBox(height: Sp.x2),
                         _FadeUp(
                           delay: 0.35,
                           child: Text(
-                            'Thank you for ordering with WE.\nWe will keep you posted on your delivery.',
+                            'Thank you for ordering with WE.\nWe will keep you posted at every step.',
                             textAlign: TextAlign.center,
                             style: dm(14, color: kMuted, height: 1.45),
                           ),
@@ -74,42 +74,39 @@ class OrderSuccessPage extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
+              Padding(
                 padding: EdgeInsets.fromLTRB(
                   Sp.page,
                   Sp.x3,
                   Sp.page,
-                  bottom + Sp.x3,
+                  (bottom < 12 ? 12 : bottom) + Sp.x2,
                 ),
-                decoration: const BoxDecoration(
-                  color: kSurface,
-                  border: Border(top: BorderSide(color: kBorder)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    PrimaryButton(
-                      label: 'View order',
-                      color: kBrandGreen,
-                      width: double.infinity,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => OrderDetailsPage(order: order),
+                child: ContentWidth(
+                  maxWidth: 640,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PrimaryButton(
+                        label: 'View order',
+                        color: kBrandGreen,
+                        width: double.infinity,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => OrderDetailsPage(order: order),
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: Sp.x1),
-                    TextButton(
-                      onPressed: () {
-                        shellIndex.value = 0;
-                        Navigator.of(context).popUntil((r) => r.isFirst);
-                      },
-                      child: Text(
-                        'Continue shopping',
-                        style: dm(14, weight: FontWeight.w700, color: kInk),
+                      const SizedBox(height: Sp.x3),
+                      SecondaryButton(
+                        label: 'Continue shopping',
+                        width: double.infinity,
+                        onTap: () {
+                          shellIndex.value = 0;
+                          Navigator.of(context).popUntil((r) => r.isFirst);
+                        },
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -129,7 +126,7 @@ class _Burst extends StatelessWidget {
       tween: Tween(begin: 0, end: 1),
       duration: const Duration(milliseconds: 900),
       builder: (_, t, _) {
-        final pop = Curves.elasticOut.transform((t * 1.4).clamp(0.0, 1.0));
+        final pop = Curves.easeOutBack.transform((t * 1.4).clamp(0.0, 1.0));
         double ring(double from) =>
             Curves.easeOut.transform(((t - from) / (1 - from)).clamp(0.0, 1.0));
         Widget halo(double size, double r, double alpha) => Opacity(
@@ -139,7 +136,7 @@ class _Burst extends StatelessWidget {
             height: size * (0.7 + 0.3 * r),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: kBrandGreen.withValues(alpha: 0.16),
+              color: kGreen.withValues(alpha: 0.14),
             ),
           ),
         );
@@ -157,11 +154,11 @@ class _Burst extends StatelessWidget {
                   width: 96,
                   height: 96,
                   decoration: BoxDecoration(
-                    color: kBrandGreen,
+                    color: kGreen,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: kBrandGreen.withValues(alpha: 0.36),
+                        color: kGreen.withValues(alpha: 0.32),
                         blurRadius: 22,
                         offset: const Offset(0, 10),
                       ),
@@ -227,7 +224,7 @@ class _Receipt extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: urbanist(
                         18,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                         color: kInk,
                         tabular: true,
                       ),
@@ -267,6 +264,8 @@ class _Receipt extends StatelessWidget {
             'Estimated delivery',
             order.estimatedDelivery,
           ),
+          if (order.address.isNotEmpty)
+            _Row(Icons.location_on_outlined, 'Deliver to', order.address),
           const SizedBox(height: Sp.x3),
           Container(
             padding: const EdgeInsets.symmetric(
@@ -274,25 +273,19 @@ class _Receipt extends StatelessWidget {
               vertical: Sp.x3,
             ),
             decoration: BoxDecoration(
-              color: kSoftGreen.withValues(alpha: 0.6),
+              color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
             ),
             child: Row(
               children: [
                 Text(
-                  'Total paid',
-                  style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
+                  order.payment == 'Cash On Delivery'
+                      ? 'Due on delivery'
+                      : 'Total paid',
+                  style: dm(14, weight: FontWeight.w600, color: kInk),
                 ),
                 const Spacer(),
-                Text(
-                  money(order.total),
-                  style: urbanist(
-                    22,
-                    weight: FontWeight.w800,
-                    color: kBuyGreen,
-                    tabular: true,
-                  ),
-                ),
+                Text(money(order.total), style: AppText.price(22, color: kInk)),
               ],
             ),
           ),
@@ -384,7 +377,9 @@ class _Row extends StatelessWidget {
           child: Text(
             v,
             textAlign: TextAlign.right,
-            style: dm(14, weight: FontWeight.w700, color: kInk),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: dm(14, weight: FontWeight.w600, color: kInk),
           ),
         ),
       ],

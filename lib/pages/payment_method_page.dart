@@ -2,19 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
+import '../core/ssl_payment.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sheets.dart';
 import 'addresses_page.dart';
 import 'order_success_page.dart';
-import 'saved_cards_page.dart';
 
-const _kVisa = Color(0xFF1A3C8C);
-const _kBkash = Color(0xFFE2136E);
-const _kRocket = Color(0xFF8C3494);
-const _kNagad = Color(0xFFF26522);
-
-enum PayMethod { card, bkash, rocket, nagad, cod, bank }
+/// Online payment goes through SSLCommerz; cash stays for site deliveries.
+enum PayMethod { ssl, cod }
 
 class PaymentMethodPage extends StatefulWidget {
   const PaymentMethodPage({super.key});
@@ -24,25 +20,8 @@ class PaymentMethodPage extends StatefulWidget {
 }
 
 class _PaymentMethodPageState extends State<PaymentMethodPage> {
-  PayMethod _method = PayMethod.card;
-
-  String _label() {
-    switch (_method) {
-      case PayMethod.card:
-        final c = app.defaultCard;
-        return c == null ? 'Credit/Debit Card' : '${c.brand} •••• ${c.last4}';
-      case PayMethod.bkash:
-        return 'bKash';
-      case PayMethod.rocket:
-        return 'Rocket';
-      case PayMethod.nagad:
-        return 'Nagad';
-      case PayMethod.cod:
-        return 'Cash On Delivery';
-      case PayMethod.bank:
-        return 'Bank Deposit';
-    }
-  }
+  PayMethod _method = PayMethod.ssl;
+  bool _busy = false;
 
   void _pickAddress(BuildContext context) {
     if (app.addresses.length < 2) {
@@ -100,10 +79,10 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
     );
   }
 
-  void _pay() {
+  void _finish(String payment) {
     final addr = app.defaultAddress;
     final order = app.placeOrder(
-      payment: _label(),
+      payment: payment,
       address: addr == null ? '' : '${addr.name}, ${addr.line}',
     );
     if (order == null) {
@@ -113,6 +92,40 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => OrderSuccessPage(order: order)),
     );
+  }
+
+  Future<void> _pay() async {
+    if (_method == PayMethod.cod) return _finish('Cash On Delivery');
+    if (!sslSupported) {
+      toast(context, 'SSLCommerz works on Android and iOS only.');
+      return;
+    }
+    setState(() => _busy = true);
+    final r = await payWithSslCommerz(
+      amount: double.parse(app.total.toStringAsFixed(2)),
+      items: app.cartCount,
+      customerName: app.name.isEmpty ? 'Customer' : app.name,
+      // shortcut: login has no validation, so email may be empty; collect a
+      // real one at sign-up before going live.
+      customerEmail: app.email.contains('@') ? app.email : 'customer@we.com.bd',
+      address: app.defaultAddress,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (r.status) {
+      case SslStatus.paid:
+        final via = r.method == null || r.method!.isEmpty
+            ? ''
+            : ' · ${r.method!.split('-').first}';
+        _finish('SSLCommerz$via');
+      case SslStatus.cancelled:
+        toast(context, 'Payment cancelled. Your cart is unchanged.');
+      case SslStatus.failed:
+        toast(
+          context,
+          'Payment failed. Please try again or pick another method.',
+        );
+    }
   }
 
   @override
@@ -128,161 +141,123 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
             Expanded(
               child: Stack(
                 children: [
-                  ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      Sp.page,
-                      0,
-                      Sp.page,
-                      130,
+                  ContentWidth(
+                    maxWidth: 640,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(
+                        Sp.page,
+                        0,
+                        Sp.page,
+                        130,
+                      ),
+                      children: [
+                        const GlassInsetSpacer(),
+                        const FormSectionHeader(
+                          title: 'Select Payment Method',
+                          topSpacing: Sp.x2,
+                          bottomSpacing: Sp.x3,
+                        ),
+                        _AddressCard(onChange: () => _pickAddress(context)),
+                        const SizedBox(height: Sp.x5),
+                        const _Heading('Pay online'),
+                        _Option(
+                          selected: _method == PayMethod.ssl,
+                          onTap: () => setState(() => _method = PayMethod.ssl),
+                          leading: const _IconTile(
+                            Icons.verified_user_outlined,
+                          ),
+                          title: 'SSLCommerz',
+                          subtitle: 'Cards, mobile wallets and net banking',
+                          detail: _method == PayMethod.ssl
+                              ? const _SslMethods()
+                              : null,
+                        ),
+                        const SizedBox(height: Sp.x4),
+                        const _Heading('Pay later'),
+                        _Option(
+                          selected: _method == PayMethod.cod,
+                          onTap: () => setState(() => _method = PayMethod.cod),
+                          leading: const _IconTile(Icons.payments_outlined),
+                          title: 'Cash On Delivery',
+                          subtitle:
+                              'Pay upon delivery at your site or doorstep.',
+                        ),
+                        const SizedBox(height: Sp.x4),
+                        const _Heading('Summary'),
+                        const _OrderSummary(),
+                        const SizedBox(height: Sp.x4),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.lock_outline_rounded,
+                              size: 15,
+                              color: kSubtle,
+                            ),
+                            const SizedBox(width: Sp.x2),
+                            Flexible(
+                              child: Text(
+                                SslConfig.live
+                                    ? 'Online payments are secured by SSLCommerz.'
+                                    : 'SSLCommerz sandbox — no real money is charged.',
+                                style: dm(12, color: kSubtle),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                    children: [
-                      const GlassInsetSpacer(),
-                      const FormSectionHeader(
-                        title: 'Select Payment Method',
-                        topSpacing: Sp.x2,
-                        bottomSpacing: Sp.x3,
-                      ),
-                      _AddressCard(onChange: () => _pickAddress(context)),
-                      const SizedBox(height: Sp.x3),
-                      const _Heading('Recommended method'),
-                      _Option(
-                        selected: _method == PayMethod.card,
-                        onTap: () => setState(() => _method = PayMethod.card),
-                        leading: const _IconTile(Icons.credit_card_rounded),
-                        title: 'Credit/Debit Card',
-                        trailing: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Sp.x2,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: _kVisa.withValues(alpha: 0.08),
-                            borderRadius: BorderRadius.circular(Rd.sm),
-                          ),
-                          child: Text(
-                            'VISA',
-                            style: urbanist(
-                              14,
-                              weight: FontWeight.w800,
-                              color: _kVisa,
-                            ),
-                          ),
-                        ),
-                        detail: _method == PayMethod.card
-                            ? _cardDetail(context)
-                            : null,
-                      ),
-                      const SizedBox(height: Sp.x4),
-                      const _Heading('Other payment methods'),
-                      _Option(
-                        selected: _method == PayMethod.bkash,
-                        onTap: () => setState(() => _method = PayMethod.bkash),
-                        leading: const _Badge('b', _kBkash),
-                        title: 'bKash',
-                        subtitle: 'Instant mobile wallet payment',
-                      ),
-                      _Option(
-                        selected: _method == PayMethod.rocket,
-                        onTap: () => setState(() => _method = PayMethod.rocket),
-                        leading: const _Badge('R', _kRocket),
-                        title: 'Rocket',
-                        subtitle: 'DBBL mobile banking',
-                      ),
-                      _Option(
-                        selected: _method == PayMethod.nagad,
-                        onTap: () => setState(() => _method = PayMethod.nagad),
-                        leading: const _Badge('N', _kNagad),
-                        title: 'Nagad',
-                        subtitle: 'Digital financial service',
-                      ),
-                      _Option(
-                        selected: _method == PayMethod.cod,
-                        onTap: () => setState(() => _method = PayMethod.cod),
-                        leading: const _IconTile(Icons.payments_outlined),
-                        title: 'Cash On Delivery',
-                        subtitle: 'Pay upon delivery at your site or doorstep.',
-                      ),
-                      _Option(
-                        selected: _method == PayMethod.bank,
-                        onTap: () => setState(() => _method = PayMethod.bank),
-                        leading: const _IconTile(
-                          Icons.account_balance_outlined,
-                        ),
-                        title: 'Bank Deposit / NPSB / RTGS',
-                        detail: _method == PayMethod.bank
-                            ? const _BankDetails()
-                            : null,
-                      ),
-                      const SizedBox(height: Sp.x3),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
-                            size: 15,
-                            color: kSubtle,
-                          ),
-                          const SizedBox(width: Sp.x2),
-                          Expanded(
-                            child: Text(
-                              'Demo checkout — no real payment is processed.',
-                              style: dm(12, color: kSubtle),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ),
                   Positioned(
                     left: Sp.x4,
                     right: Sp.x4,
                     bottom: bottom < 12 ? 12 : bottom,
-                    child: GlassPanel(
-                      radius: Rd.xl,
-                      opacity: 0.9,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          Sp.x5,
-                          Sp.x3,
-                          Sp.x3,
-                          Sp.x3,
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Total due',
-                                    style: dm(
-                                      12,
-                                      weight: FontWeight.w600,
-                                      color: kMuted,
-                                    ),
-                                  ),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      app.totalText,
-                                      style: urbanist(
-                                        20,
-                                        weight: FontWeight.w800,
-                                        color: kInk,
-                                        tabular: true,
+                    child: ContentWidth(
+                      maxWidth: 640,
+                      child: GlassPanel(
+                        radius: Rd.xxl,
+                        opacity: 0.86,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(
+                            Sp.x5,
+                            Sp.x3,
+                            Sp.x3,
+                            Sp.x3,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Total due',
+                                      style: dm(
+                                        12,
+                                        weight: FontWeight.w600,
+                                        color: kMuted,
                                       ),
                                     ),
-                                  ),
-                                ],
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: Alignment.centerLeft,
+                                      child: Text(
+                                        app.totalText,
+                                        style: AppText.price(20, color: kInk),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: Sp.x3),
-                            PrimaryButton(
-                              label: 'Make Payment',
-                              color: kBuyGreen,
-                              onTap: _pay,
-                            ),
-                          ],
+                              const SizedBox(width: Sp.x3),
+                              PrimaryButton(
+                                label: _busy ? 'Processing…' : 'Make Payment',
+                                icon: Icons.lock_outline_rounded,
+                                color: kBrandGreen,
+                                onTap: _busy ? null : _pay,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -295,31 +270,6 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
       ),
     );
   }
-
-  Widget _cardDetail(BuildContext context) {
-    final c = app.defaultCard;
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            c == null
-                ? 'No saved card yet.'
-                : '${c.brand} •••• ${c.last4} · ${c.holder}',
-            style: dm(13, weight: FontWeight.w500, color: kMuted),
-          ),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const SavedCardsPage())),
-          child: Text(
-            c == null ? 'Add card' : 'Manage',
-            style: dm(13, weight: FontWeight.w700, color: kBrandGreen),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 class _Heading extends StatelessWidget {
@@ -328,8 +278,11 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Sp.x2),
-    child: Text(text.toUpperCase(), style: AppText.sectionHeader(kMuted)),
+    padding: const EdgeInsets.only(bottom: Sp.x3, left: Sp.x1),
+    child: Text(
+      text,
+      style: urbanist(16, weight: FontWeight.w700, color: kInk),
+    ),
   );
 }
 
@@ -339,34 +292,13 @@ class _IconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     decoration: BoxDecoration(
       color: kSurfaceMuted,
       borderRadius: BorderRadius.circular(Rd.md),
     ),
     child: Icon(icon, size: 22, color: kInk),
-  );
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge(this.letter, this.color);
-  final String letter;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 42,
-    height: 42,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: color,
-      borderRadius: BorderRadius.circular(Rd.md),
-    ),
-    child: Text(
-      letter,
-      style: urbanist(18, weight: FontWeight.w800, color: Colors.white),
-    ),
   );
 }
 
@@ -377,7 +309,6 @@ class _Option extends StatelessWidget {
     required this.leading,
     required this.title,
     this.subtitle,
-    this.trailing,
     this.detail,
   });
 
@@ -386,82 +317,93 @@ class _Option extends StatelessWidget {
   final Widget leading;
   final String title;
   final String? subtitle;
-  final Widget? trailing;
   final Widget? detail;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: Sp.x2),
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.all(Sp.x3),
-          decoration: BoxDecoration(
-            color: selected ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
-            borderRadius: BorderRadius.circular(Rd.lg),
-            border: Border.all(
-              color: selected ? kBrandGreen : kBorder,
-              width: selected ? 1.8 : 1,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: title,
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            padding: const EdgeInsets.all(Sp.x3),
+            decoration: BoxDecoration(
+              color: selected ? kSoftGreen.withValues(alpha: 0.5) : kSurface,
+              borderRadius: BorderRadius.circular(Rd.xl),
+              border: Border.all(
+                color: selected ? kBrandGreen : kBorder,
+                width: selected ? 1.5 : 1,
+              ),
+              boxShadow: selected ? null : Elev.card,
             ),
-            boxShadow: Elev.card,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  leading,
-                  const SizedBox(width: Sp.x3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: dm(14, weight: FontWeight.w700, color: kInk),
-                        ),
-                        if (subtitle != null)
-                          Text(subtitle!, style: dm(12, color: kMuted)),
-                      ],
-                    ),
-                  ),
-                  ?trailing,
-                  const SizedBox(width: Sp.x3),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? kBrandGreen : Colors.transparent,
-                      border: Border.all(
-                        color: selected ? kBrandGreen : kSubtle,
-                        width: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    leading,
+                    const SizedBox(width: Sp.x3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: dm(15, weight: FontWeight.w600, color: kInk),
+                          ),
+                          if (subtitle != null)
+                            Text(subtitle!, style: dm(12, color: kMuted)),
+                        ],
                       ),
                     ),
-                    child: selected
-                        ? const Icon(Icons.check, size: 14, color: Colors.white)
-                        : null,
+                    const SizedBox(width: Sp.x3),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: selected ? kBrandGreen : Colors.transparent,
+                        border: Border.all(
+                          color: selected ? kBrandGreen : kSubtle,
+                          width: 2,
+                        ),
+                      ),
+                      child: selected
+                          ? const Icon(
+                              Icons.check,
+                              size: 14,
+                              color: Colors.white,
+                            )
+                          : null,
+                    ),
+                  ],
+                ),
+                if (detail != null) ...[
+                  const SizedBox(height: Sp.x3),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(Sp.x3),
+                    decoration: BoxDecoration(
+                      color: kSurface,
+                      borderRadius: BorderRadius.circular(Rd.md),
+                      border: Border.all(color: kBorder),
+                    ),
+                    child: detail,
                   ),
                 ],
-              ),
-              if (detail != null) ...[
-                const SizedBox(height: Sp.x3),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(Sp.x3),
-                  decoration: BoxDecoration(
-                    color: kSurface,
-                    borderRadius: BorderRadius.circular(Rd.md),
-                    border: Border.all(color: kBorder),
-                  ),
-                  child: detail,
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -469,50 +411,41 @@ class _Option extends StatelessWidget {
   }
 }
 
-class _BankDetails extends StatelessWidget {
-  const _BankDetails();
+/// The ways SSLCommerz lets the customer pay, shown under the option.
+class _SslMethods extends StatelessWidget {
+  const _SslMethods();
+
+  static const _names = [
+    'Visa',
+    'Mastercard',
+    'Amex',
+    'bKash',
+    'Nagad',
+    'Rocket',
+    'Upay',
+    'Net banking',
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    Widget row(String k, String v, {bool copy = false}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 112,
-            child: Text(k, style: dm(12, color: kMuted)),
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 6,
+    children: [
+      for (final n in _names)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: kSurface,
+            borderRadius: BorderRadius.circular(Rd.pill),
+            border: Border.all(color: kBorder),
           ),
-          Expanded(
-            child: Text(
-              v,
-              style: dm(12, weight: FontWeight.w700, color: kInk),
-            ),
+          child: Text(
+            n,
+            style: dm(12, weight: FontWeight.w600, color: kMuted),
           ),
-          if (copy)
-            GestureDetector(
-              onTap: () {
-                Clipboard.setData(ClipboardData(text: v));
-                toast(context, '$k copied');
-              },
-              child: const Padding(
-                padding: EdgeInsets.only(left: Sp.x2),
-                child: Icon(Icons.copy_rounded, size: 15, color: kBrandGreen),
-              ),
-            ),
-        ],
-      ),
-    );
-    return Column(
-      children: [
-        row('Account Name', 'Madina Cement Industries Ltd.'),
-        row('Bank Name', 'Dutch Bangla Bank Ltd.'),
-        row('Account Number', '110-323-434-343', copy: true),
-        row('Branch Name', 'Karwan Bazar'),
-        row('Routing Number', '2473953', copy: true),
-      ],
-    );
-  }
+        ),
+    ],
+  );
 }
 
 class _AddressCard extends StatelessWidget {
@@ -523,13 +456,13 @@ class _AddressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = app.defaultAddress;
     return SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x2, Sp.x3),
-      radius: Rd.lg,
+      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x4, Sp.x2, Sp.x4),
+      radius: Rd.xl,
       child: Row(
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: 44,
+            height: 44,
             decoration: const BoxDecoration(
               color: kSoftGreen,
               shape: BoxShape.circle,
@@ -537,7 +470,7 @@ class _AddressCard extends StatelessWidget {
             child: const Icon(
               Icons.location_on_rounded,
               size: 22,
-              color: kBuyGreen,
+              color: kBrandGreen,
             ),
           ),
           const SizedBox(width: Sp.x3),
@@ -545,13 +478,24 @@ class _AddressCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Deliver to', style: dm(12, color: kMuted)),
                 Text(
-                  a == null ? 'No delivery address yet' : a.oneLine,
+                  a == null ? 'Deliver to' : 'Deliver to · ${a.label}',
+                  style: dm(12, color: kMuted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  a == null ? 'No delivery address yet' : a.line,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: dm(14, weight: FontWeight.w700, color: kInk),
+                  style: dm(14, weight: FontWeight.w600, color: kInk),
                 ),
+                if (a != null)
+                  Text(
+                    '${a.name} · ${a.phone}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: dm(12, color: kSubtle),
+                  ),
               ],
             ),
           ),
@@ -561,6 +505,62 @@ class _AddressCard extends StatelessWidget {
               a == null ? 'Add' : 'Change',
               style: dm(14, weight: FontWeight.w700, color: kBrandGreen),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Compact recap of what is being paid for.
+class _OrderSummary extends StatelessWidget {
+  const _OrderSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget line(String k, String v, {Color color = kInk}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(k, style: dm(14, color: kMuted)),
+          ),
+          Text(
+            v,
+            style: dm(14, weight: FontWeight.w600, color: color, tabular: true),
+          ),
+        ],
+      ),
+    );
+    final n = app.cartCount;
+    return SurfaceCard(
+      radius: Rd.xl,
+      padding: const EdgeInsets.all(Sp.x4),
+      child: Column(
+        children: [
+          line('Items ($n)', app.subtotalText),
+          if (app.discount > 0)
+            line(
+              'Promo ${app.promoCode}',
+              '-${money(app.discount)}',
+              color: kGreen,
+            ),
+          line('Delivery', 'Free', color: kGreen),
+          line('Estimated delivery', deliveryEta()),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: Sp.x2),
+            child: Divider(),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Total',
+                  style: dm(16, weight: FontWeight.w700, color: kInk),
+                ),
+              ),
+              Text(app.totalText, style: AppText.price(20, color: kInk)),
+            ],
           ),
         ],
       ),

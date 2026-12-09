@@ -1,13 +1,11 @@
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/product_card.dart';
-import '../widgets/sheets.dart';
 import 'notifications_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -20,7 +18,7 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   /// Null means "All brands".
   int? _brand;
-  bool _dealsOnly = false;
+
   final _scroll = ScrollController();
   final _offset = ValueNotifier<double>(0);
   final _query = TextEditingController();
@@ -33,11 +31,9 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(() => _offset.value = _scroll.offset);
     _query.addListener(() => setState(() {}));
     _focus.addListener(_onFocus);
-    searchRequest.addListener(_focusSearch);
   }
 
   void _onFocus() {
-    searchFocused.value = _focus.hasFocus;
     if (!_focus.hasFocus && _query.text.isEmpty) _open = false;
     setState(() {});
   }
@@ -75,8 +71,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    searchRequest.removeListener(_focusSearch);
-    searchFocused.value = false;
     _query.dispose();
     _focus.dispose();
     _scroll.dispose();
@@ -88,55 +82,7 @@ class _HomePageState extends State<HomePage> {
     var list = _brand == null
         ? products
         : products.where((p) => p.brandId == brands[_brand!].id).toList();
-    if (_dealsOnly) {
-      list = list.where((p) => p.oldPrice != null).toList();
-    }
     return list;
-  }
-
-  void _openPromoHeroSheet() {
-    showHeroSheet<void>(
-      context,
-      glowColor: kBrandGreen,
-      visual: Container(
-        width: 156,
-        height: 156,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [kDarkGreen, kBrandGreen],
-          ),
-          shape: BoxShape.circle,
-          boxShadow: Elev.raised,
-        ),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.verified_rounded, size: 48, color: Colors.white),
-            SizedBox(height: 6),
-            Text(
-              '৳500 OFF',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
-              ),
-            ),
-          ],
-        ),
-      ),
-      title: 'Unlock WE500',
-      subtitle:
-          'Save ৳500 per unit across Tiger Cement, Tiger Concrete bricks, and SJIL geosynthetics.',
-      ctaLabel: 'Apply WE500 & Shop',
-      onCta: (ctx) {
-        app.applyPromo('WE500');
-        Navigator.of(ctx).pop();
-        toast(context, 'WE500 applied!');
-      },
-    );
   }
 
   @override
@@ -153,11 +99,9 @@ class _HomePageState extends State<HomePage> {
                 b.toLowerCase().contains(q);
           }).toList();
 
-    final sectionTitle = _dealsOnly
-        ? 'Special Offers'
-        : _brand == null
-        ? 'All Products'
-        : brands[_brand!].title;
+    final sectionTitle = _brand != null
+        ? brands[_brand!].title
+        : 'All Products';
 
     final pinnedTop = _PinnedHomeHeader.heightOf(context);
 
@@ -210,15 +154,8 @@ class _HomePageState extends State<HomePage> {
                 ),
                 Column(
                   children: [
-                    _PromoCarousel(
-                      onViewDeals: () => setState(() {
-                        _brand = null;
-                        _dealsOnly = true;
-                      }),
-                      onPromoTap: _openPromoHeroSheet,
-                    ),
                     Padding(
-                      padding: const EdgeInsets.only(top: Sp.x5, bottom: Sp.x3),
+                      padding: const EdgeInsets.only(bottom: Sp.x3),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -247,7 +184,6 @@ class _HomePageState extends State<HomePage> {
                                       brand: brands[i],
                                       selected: _brand == i,
                                       onTap: () => setState(() {
-                                        _dealsOnly = false;
                                         _brand = _brand == i ? null : i;
                                       }),
                                     ),
@@ -333,44 +269,42 @@ class _HomePageState extends State<HomePage> {
 // tiles: half a tile + gap + section title row + bottom padding.
 const _shadeBottom = 34 + Sp.x5 + 24 + Sp.x3;
 
-/// Red backdrop with a faint logo watermark behind the header, promo and
-/// the top half of the brand tiles.
+/// Vivid red backdrop behind the header, promo and the top half of the brand
+/// tiles: deeper red at the top with a bright glow through the middle.
 class _HeaderShade extends StatelessWidget {
   const _HeaderShade();
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+    return const ClipRRect(
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(Rd.xxl)),
       child: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [kBuyGreen, kBrandGreen, kGreenLight],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0, 0.45, 1],
+            colors: [_kShadeTop, Color(0xFFD42320), Color(0xFFD9291F)],
           ),
         ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -70,
-              top: 40,
-              width: 320,
-              child: Image.asset(
-                'assets/images/we_logo.png',
-                color: Colors.white.withValues(alpha: 0.14),
-                colorBlendMode: BlendMode.srcIn,
-                fit: BoxFit.contain,
-              ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(-0.35, -0.05),
+              radius: 0.95,
+              colors: [Color(0xD9EC3527), Color(0x00EC3527)],
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-TextStyle get _label => urbanist(18, weight: FontWeight.w800, color: kInk);
+/// Top of the Home backdrop; the pinned header turns this colour on scroll.
+const _kShadeTop = Color(0xFFB1141B);
+
+TextStyle get _label => urbanist(18, weight: FontWeight.w700, color: kInk);
 
 /// Time-of-day greeting for the Home header.
 String greetingFor([DateTime? now]) {
@@ -379,287 +313,6 @@ String greetingFor([DateTime? now]) {
   if (h >= 12 && h < 17) return 'Good afternoon';
   if (h >= 17 && h < 21) return 'Good evening';
   return 'Good night';
-}
-
-class _PromoCarousel extends StatefulWidget {
-  const _PromoCarousel({required this.onViewDeals, required this.onPromoTap});
-  final VoidCallback onViewDeals;
-  final VoidCallback onPromoTap;
-
-  @override
-  State<_PromoCarousel> createState() => _PromoCarouselState();
-}
-
-class _PromoCarouselState extends State<_PromoCarousel> {
-  final _ctrl = PageController(viewportFraction: 0.91);
-  int _page = 0;
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        SizedBox(
-          height: 164,
-          child: PageView(
-            controller: _ctrl,
-            onPageChanged: (i) => setState(() => _page = i),
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: Sp.x3),
-                child: GestureDetector(
-                  onTap: widget.onPromoTap,
-                  child: Container(
-                    padding: const EdgeInsets.all(Sp.x4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Rd.xl),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [kDarkGreen, kBrandGreen],
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: kBrandGreen.withValues(alpha: 0.22),
-                          blurRadius: 18,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          right: -24,
-                          bottom: -36,
-                          width: 130,
-                          height: 130,
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white.withValues(alpha: 0.1),
-                            ),
-                          ),
-                        ),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: Sp.x2,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.18,
-                                      ),
-                                      borderRadius: BorderRadius.circular(
-                                        Rd.pill,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      'PROMO · WE500',
-                                      style: dm(
-                                        11,
-                                        weight: FontWeight.w800,
-                                        color: Colors.white,
-                                        spacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: Sp.x2),
-                                  Text(
-                                    'Save ৳500+ per unit\non your site order',
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: urbanist(
-                                      20,
-                                      weight: FontWeight.w800,
-                                      color: Colors.white,
-                                      height: 1.18,
-                                    ),
-                                  ),
-                                  const SizedBox(height: Sp.x1),
-                                  Text(
-                                    'Free delivery on cement, bricks & geo.',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: dm(
-                                      13,
-                                      color: Colors.white.withValues(
-                                        alpha: 0.85,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: Sp.x3),
-                            Tappable(
-                              onTap: () {
-                                Clipboard.setData(
-                                  const ClipboardData(text: 'WE500'),
-                                );
-                                toast(
-                                  context,
-                                  'WE500 copied — apply on a product page!',
-                                );
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: Sp.x4,
-                                  vertical: Sp.x2 + 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(Rd.pill),
-                                ),
-                                child: Text(
-                                  'Copy code',
-                                  style: dm(
-                                    12,
-                                    weight: FontWeight.w800,
-                                    color: kBuyGreen,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: Sp.x3),
-                child: Container(
-                  padding: const EdgeInsets.all(Sp.x4),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Rd.xl),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFFC44F1E), kAccent],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: kAccent.withValues(alpha: 0.22),
-                        blurRadius: 18,
-                        offset: const Offset(0, 8),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: Sp.x2,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(Rd.pill),
-                              ),
-                              child: Text(
-                                'FEATURED DEALS',
-                                style: dm(
-                                  11,
-                                  weight: FontWeight.w800,
-                                  color: Colors.white,
-                                  spacing: 0.5,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: Sp.x2),
-                            Text(
-                              'Geosynthetics\nprice drops',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: urbanist(
-                                20,
-                                weight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.18,
-                              ),
-                            ),
-                            const SizedBox(height: Sp.x1),
-                            Text(
-                              'Save 12% on Geo Bag & Padding.',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: dm(
-                                13,
-                                color: Colors.white.withValues(alpha: 0.9),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: Sp.x3),
-                      Tappable(
-                        onTap: widget.onViewDeals,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Sp.x4,
-                            vertical: Sp.x2 + 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(Rd.pill),
-                          ),
-                          child: Text(
-                            'View deals',
-                            style: dm(
-                              13,
-                              weight: FontWeight.w800,
-                              color: kBrown,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: Sp.x2),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var i = 0; i < 2; i++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == _page ? 18 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: i == _page ? kBrandGreen : kBorder,
-                  borderRadius: BorderRadius.circular(Rd.pill),
-                ),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
 }
 
 /// Recent & popular search chips shown when the search field is focused.
@@ -765,15 +418,14 @@ class _Suggestions extends StatelessWidget {
                           color: kSurface,
                           borderRadius: BorderRadius.circular(Rd.pill),
                           border: Border.all(color: kBorder),
-                          boxShadow: Elev.card,
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(
-                              Icons.trending_up_rounded,
-                              size: 16,
-                              color: kBrandGreen,
+                              Icons.north_east_rounded,
+                              size: 15,
+                              color: kSubtle,
                             ),
                             const SizedBox(width: Sp.x2),
                             Text(
@@ -841,7 +493,7 @@ class _BellButton extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: kFavorite,
                           shape: BoxShape.circle,
-                          border: Border.all(color: kBuyGreen, width: 1.5),
+                          border: Border.all(color: _kShadeTop, width: 1.5),
                         ),
                       ),
                     ),
@@ -891,7 +543,7 @@ class _PinnedHomeHeader extends StatelessWidget {
         final name = app.name.isNotEmpty ? app.name : 'Guest';
         return ClipRect(
           child: Container(
-            color: kBrandGreen.withValues(alpha: solid),
+            color: _kShadeTop.withValues(alpha: solid),
             padding: EdgeInsets.fromLTRB(Sp.page, top + 6, Sp.page, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1147,13 +799,13 @@ class _BrandTile extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x2, Sp.x2, Sp.x2 + 2),
           decoration: BoxDecoration(
-            color: selected ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
-            borderRadius: BorderRadius.circular(Rd.lg),
+            color: kSurface,
+            borderRadius: BorderRadius.circular(Rd.lg + 2),
             border: Border.all(
-              color: selected ? kBrandGreen : kBorder,
-              width: selected ? 1.8 : 1,
+              color: selected ? kBrandGreen : Colors.transparent,
+              width: 2,
             ),
-            boxShadow: Elev.card,
+            boxShadow: Elev.raised,
           ),
           child: Column(
             children: [

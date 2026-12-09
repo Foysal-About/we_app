@@ -36,80 +36,93 @@ class HelpPage extends StatelessWidget {
         children: [
           const PageHeader(title: 'Support'),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                Sp.page,
-                PageHeader.heightOf(context) + Sp.x2,
-                Sp.page,
-                MediaQuery.paddingOf(context).bottom + Sp.x6,
-              ),
-              children: [
-                const FormSectionHeader(
-                  title: 'Help & Support',
-                  subtitle:
-                      'Contact our team or browse answers to common questions.',
+            child: ContentWidth(
+              maxWidth: 640,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Sp.page,
+                  PageHeader.heightOf(context) + Sp.x2,
+                  Sp.page,
+                  MediaQuery.paddingOf(context).bottom + Sp.x6,
                 ),
-                Row(
-                  children: [
-                    for (var i = 0; i < 3; i++) ...[
-                      if (i > 0) const SizedBox(width: Sp.x3),
-                      Expanded(
-                        child: _Contact(
-                          icon: const [
-                            Icons.phone_outlined,
-                            Icons.chat_bubble_outline_rounded,
-                            Icons.mail_outline_rounded,
-                          ][i],
-                          label: const ['Call', 'Chat', 'Email'][i],
-                          color: const [kBrandGreen, kAccent, kInfo][i],
+                children: [
+                  const FormSectionHeader(
+                    title: 'Help & Support',
+                    subtitle:
+                        'Contact our team or browse answers to common questions.',
+                  ),
+                  Row(
+                    children: [
+                      for (var i = 0; i < 3; i++) ...[
+                        if (i > 0) const SizedBox(width: Sp.x3),
+                        Expanded(
+                          child: _Contact(
+                            icon: const [
+                              Icons.phone_outlined,
+                              Icons.chat_bubble_outline_rounded,
+                              Icons.mail_outline_rounded,
+                            ][i],
+                            label: const ['Call', 'Chat', 'Email'][i],
+                            caption: const [
+                              '09612-345678',
+                              '9am – 9pm',
+                              'Reply in 24h',
+                            ][i],
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: Sp.x6),
-                Text(
-                  'Frequently asked',
-                  style: urbanist(18, weight: FontWeight.w800, color: kInk),
-                ),
-                const SizedBox(height: Sp.x3),
-                for (final f in _faqs)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Sp.x3),
-                    child: SurfaceCard(
-                      padding: EdgeInsets.zero,
-                      child: Theme(
-                        data: Theme.of(
-                          context,
-                        ).copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: const EdgeInsets.symmetric(
-                            horizontal: Sp.x4,
-                          ),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            Sp.x4,
-                            0,
-                            Sp.x4,
-                            Sp.x4,
-                          ),
-                          expandedAlignment: Alignment.centerLeft,
-                          shape: const RoundedRectangleBorder(),
-                          collapsedShape: const RoundedRectangleBorder(),
-                          title: Text(
-                            f.$1,
-                            style: dm(14, weight: FontWeight.w700, color: kInk),
-                          ),
-                          children: [
-                            Text(
-                              f.$2,
-                              style: dm(13, color: kMuted, height: 1.45),
+                  ),
+                  const SizedBox(height: Sp.x6),
+                  Text(
+                    'Frequently asked',
+                    style: urbanist(18, weight: FontWeight.w700, color: kInk),
+                  ),
+                  const SizedBox(height: Sp.x3),
+                  SurfaceCard(
+                    padding: EdgeInsets.zero,
+                    radius: Rd.xl,
+                    child: Column(
+                      children: [
+                        for (final f in _faqs)
+                          Theme(
+                            data: Theme.of(
+                              context,
+                            ).copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              tilePadding: const EdgeInsets.symmetric(
+                                horizontal: Sp.x4,
+                              ),
+                              childrenPadding: const EdgeInsets.fromLTRB(
+                                Sp.x4,
+                                0,
+                                Sp.x4,
+                                Sp.x4,
+                              ),
+                              expandedAlignment: Alignment.centerLeft,
+                              shape: const RoundedRectangleBorder(),
+                              collapsedShape: const RoundedRectangleBorder(),
+                              title: Text(
+                                f.$1,
+                                style: dm(
+                                  15,
+                                  weight: FontWeight.w600,
+                                  color: kInk,
+                                ),
+                              ),
+                              children: [
+                                Text(
+                                  f.$2,
+                                  style: dm(13, color: kMuted, height: 1.45),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ),
+                          ),
+                      ],
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -122,11 +135,11 @@ class _Contact extends StatelessWidget {
   const _Contact({
     required this.icon,
     required this.label,
-    required this.color,
+    required this.caption,
   });
   final IconData icon;
   final String label;
-  final Color color;
+  final String caption;
 
   @override
   Widget build(BuildContext context) {
@@ -134,24 +147,25 @@ class _Contact extends StatelessWidget {
       onTap: () => toast(context, '$label support is not part of this demo'),
       padding: EdgeInsets.zero,
       child: SizedBox(
-        height: 88,
+        height: 108,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
               width: 38,
               height: 38,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+              decoration: const BoxDecoration(
+                color: kSurfaceMuted,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: 20),
+              child: Icon(icon, color: kInk, size: 20),
             ),
             const SizedBox(height: Sp.x2),
             Text(
               label,
-              style: dm(13, weight: FontWeight.w700, color: kInk),
+              style: dm(14, weight: FontWeight.w600, color: kInk),
             ),
+            Text(caption, style: dm(11, color: kSubtle)),
           ],
         ),
       ),

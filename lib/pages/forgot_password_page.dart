@@ -27,28 +27,30 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         children: [
           const PageHeader(title: 'Recovery'),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                Sp.page,
-                PageHeader.heightOf(context) + Sp.x2,
-                Sp.page,
-                MediaQuery.paddingOf(context).bottom + Sp.x6,
-              ),
-              children: [
-                const FormSectionHeader(
-                  title: 'Forgot password?',
-                  subtitle:
-                      'Enter your phone or email and we will send you a reset link.',
+            child: ContentWidth(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Sp.page,
+                  PageHeader.heightOf(context) + Sp.x2,
+                  Sp.page,
+                  MediaQuery.paddingOf(context).bottom + Sp.x6,
                 ),
-                SurfaceCard(
-                  radius: Rd.xxl,
-                  padding: const EdgeInsets.all(Sp.x6),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
-                    child: _sent ? _done(context) : _form(context),
+                children: [
+                  const FormSectionHeader(
+                    title: 'Forgot password?',
+                    subtitle:
+                        'Enter your phone or email and we will send you a reset link.',
                   ),
-                ),
-              ],
+                  SurfaceCard(
+                    radius: Rd.xl,
+                    padding: const EdgeInsets.all(Sp.x5),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 240),
+                      child: _sent ? _done(context) : _form(context),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -71,7 +73,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       ),
       const SizedBox(height: Sp.x4),
       WeTextField(
-        label: 'Your Phone/Email',
+        label: 'Phone or email',
         controller: _email,
         keyboard: TextInputType.emailAddress,
       ),
@@ -105,7 +107,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
       const SizedBox(height: Sp.x5),
       Text(
         'Check your inbox',
-        style: urbanist(24, weight: FontWeight.w800, color: kInk),
+        style: urbanist(22, weight: FontWeight.w700, color: kInk),
       ),
       const SizedBox(height: Sp.x2),
       Text(

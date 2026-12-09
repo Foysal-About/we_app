@@ -1,0 +1,29 @@
+PODS:
+  - Flutter (1.0.0)
+  - flutter_sslcommerz (3.0.0):
+    - Flutter
+    - SSLCommerzSDK
+  - SSLCommerzSDK (2.1.6)
+
+DEPENDENCIES:
+  - Flutter (from `Flutter`)
+  - flutter_sslcommerz (from `.symlinks/plugins/flutter_sslcommerz/ios`)
+
+SPEC REPOS:
+  trunk:
+    - SSLCommerzSDK
+
+EXTERNAL SOURCES:
+  Flutter:
+    :path: Flutter
+  flutter_sslcommerz:
+    :path: ".symlinks/plugins/flutter_sslcommerz/ios"
+
+SPEC CHECKSUMS:
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  flutter_sslcommerz: 904df70169b64483c4d43bec3cec6fd5af303a46
+  SSLCommerzSDK: 19ed6ac3bef1164a03ed18e2ee584708ba776da4
+
+PODFILE CHECKSUM: a8ba319dfc8e567aeea20b4af0305ff8d1246e6a
+
+COCOAPODS: 1.17.0

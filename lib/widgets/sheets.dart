@@ -143,7 +143,7 @@ class GlassCard extends StatelessWidget {
         borderRadius: borderRadius,
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D0B1F12),
+            color: Color(0x0D16161A),
             blurRadius: 12,
             offset: Offset(0, 3),
           ),

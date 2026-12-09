@@ -17,10 +17,10 @@ class OrdersPage extends StatefulWidget {
 class _OrdersPageState extends State<OrdersPage> {
   late int _tab = widget.initialTab;
 
-  static const _names = ['Delivered', 'Processing', 'Cancelled'];
+  static const _names = ['Active', 'Delivered', 'Cancelled'];
   static const _status = [
-    OrderStatus.delivered,
     OrderStatus.processing,
+    OrderStatus.delivered,
     OrderStatus.cancelled,
   ];
 
@@ -67,7 +67,7 @@ class _OrdersPageState extends State<OrdersPage> {
                         child: EmptyHero(
                           icon: Icons.receipt_long_outlined,
                           title: 'No ${_names[_tab].toLowerCase()} orders',
-                          message: _tab == 1
+                          message: _tab == 0
                               ? 'Orders you place show up here while they are on the way.'
                               : 'Nothing to show in this list yet.',
                           tint: kSurfaceMuted,
@@ -75,23 +75,27 @@ class _OrdersPageState extends State<OrdersPage> {
                         ),
                       );
                     }
-                    return ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        Sp.page,
-                        inset + Sp.x2,
-                        Sp.page,
-                        MediaQuery.paddingOf(context).bottom + Sp.x6,
+                    return ContentWidth(
+                      maxWidth: 640,
+                      child: ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          Sp.page,
+                          inset + Sp.x2,
+                          Sp.page,
+                          MediaQuery.paddingOf(context).bottom + Sp.x6,
+                        ),
+                        itemCount: list.length + 1,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: Sp.x4),
+                        itemBuilder: (_, i) => i == 0
+                            ? const FormSectionHeader(
+                                title: 'My Orders',
+                                subtitle:
+                                    'Track deliveries, view receipts, or reorder supplies.',
+                                bottomSpacing: Sp.x1,
+                              )
+                            : _OrderCard(order: list[i - 1]),
                       ),
-                      itemCount: list.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: Sp.x4),
-                      itemBuilder: (_, i) => i == 0
-                          ? const FormSectionHeader(
-                              title: 'My Orders',
-                              subtitle:
-                                  'Track deliveries, view receipts, or reorder supplies.',
-                              bottomSpacing: Sp.x1,
-                            )
-                          : _OrderCard(order: list[i - 1]),
                     );
                   },
                 ),
@@ -114,8 +118,16 @@ class _OrderCard extends StatelessWidget {
     final icon = order.status.icon;
     final label = order.status.label;
     final total = moneyCompact(order.total);
+    final first = order.items.isEmpty
+        ? null
+        : productById(order.items.first.productId).name;
+    final more = order.items.length - 1;
+    void open() => Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => OrderDetailsPage(order: order)));
     return SurfaceCard(
       radius: Rd.xl,
+      onTap: open,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -126,18 +138,22 @@ class _OrderCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Order ${order.id}',
+                      first == null
+                          ? 'Order ${order.id}'
+                          : more > 0
+                          ? '$first + $more more'
+                          : first,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: urbanist(
-                        16,
-                        weight: FontWeight.w800,
-                        color: kInk,
-                        tabular: true,
-                      ),
+                      style: urbanist(16, weight: FontWeight.w600, color: kInk),
                     ),
                     const SizedBox(height: 2),
-                    Text(order.date, style: dm(12, color: kMuted)),
+                    Text(
+                      '#${order.id} · ${order.date}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: dm(12, color: kMuted, tabular: true),
+                    ),
                   ],
                 ),
               ),
@@ -148,7 +164,7 @@ class _OrderCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(Rd.pill),
                 ),
                 child: Row(
@@ -171,7 +187,6 @@ class _OrderCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
-              border: Border.all(color: kBorder),
             ),
             child: Column(
               children: [
@@ -186,21 +201,13 @@ class _OrderCard extends StatelessWidget {
                           '${order.quantity} ${order.quantity == 1 ? 'item' : 'items'}',
                           style: dm(12, color: kMuted),
                         ),
-                        Text(
-                          total,
-                          style: urbanist(
-                            20,
-                            weight: FontWeight.w800,
-                            color: kInk,
-                            tabular: true,
-                          ),
-                        ),
+                        Text(total, style: AppText.price(20, color: kInk)),
                       ],
                     ),
                   ],
                 ),
                 const SizedBox(height: Sp.x3),
-                const Divider(),
+                const Divider(color: kBorder),
                 const SizedBox(height: Sp.x2 + 2),
                 Row(
                   children: [
@@ -235,49 +242,21 @@ class _OrderCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => OrderDetailsPage(order: order),
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: kInk,
-                    minimumSize: const Size.fromHeight(Sp.control),
-                    side: const BorderSide(color: kBorder, width: 1.5),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: Text(
-                    'Details',
-                    style: dm(14, weight: FontWeight.w700),
-                  ),
-                ),
+                child: SecondaryButton(label: 'Details', onTap: open),
               ),
               if (order.items.isNotEmpty) ...[
                 const SizedBox(width: Sp.x3),
                 Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
+                  child: PrimaryButton(
+                    label: 'Reorder',
+                    icon: Icons.replay_rounded,
+                    onTap: () {
                       final n = app.reorder(order);
                       toast(
                         context,
                         '$n item${n == 1 ? '' : 's'} added to your cart',
                       );
                     },
-                    icon: const Icon(Icons.replay_rounded, size: 18),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: kBuyGreen,
-                      minimumSize: const Size.fromHeight(Sp.control),
-                      shape: const StadiumBorder(),
-                    ),
-                    label: Text(
-                      'Reorder',
-                      style: dm(
-                        14,
-                        weight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
                   ),
                 ),
               ],
@@ -307,7 +286,7 @@ class _OrderCard extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: Text(
           'Cancel this order?',
-          style: urbanist(20, weight: FontWeight.w800),
+          style: urbanist(20, weight: FontWeight.w700),
         ),
         content: Text('Order ${order.id} will be cancelled.', style: dm(14)),
         actions: [
@@ -361,16 +340,24 @@ class _Thumbs extends StatelessWidget {
           for (var i = 0; i < shown.length; i++)
             Positioned(
               left: i * 28.0,
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                width: size,
-                height: size,
-                decoration: BoxDecoration(
-                  color: kSurface,
-                  borderRadius: BorderRadius.circular(Rd.md),
-                  border: Border.all(color: kSurfaceMuted, width: 2),
-                ),
-                child: ProductImage.of(productById(shown[i].productId)),
+              child: Builder(
+                builder: (_) {
+                  final p = productById(shown[i].productId);
+                  return Container(
+                    clipBehavior: Clip.antiAlias,
+                    width: size,
+                    height: size,
+                    decoration: BoxDecoration(
+                      color: p.photo ? kSurface : p.tint,
+                      borderRadius: BorderRadius.circular(Rd.md),
+                      border: Border.all(color: kSurfaceMuted, width: 2),
+                    ),
+                    child: ProductImage.of(
+                      p,
+                      background: p.photo ? kSurface : p.tint,
+                    ),
+                  );
+                },
               ),
             ),
           if (extra > 0)

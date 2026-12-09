@@ -10,7 +10,7 @@ const smoothSheetAnimation = AnimationStyle(
   reverseCurve: Curves.easeInCubic,
 );
 
-/// Subtle architectural neutral canvas with soft ambient radial glows.
+/// Plain warm canvas behind every page.
 class AuroraBackdrop extends StatelessWidget {
   const AuroraBackdrop({
     super.key,
@@ -25,56 +25,11 @@ class AuroraBackdrop extends StatelessWidget {
   final Color primaryGlow;
   final Color accentGlow;
 
+  // Glows were dropped for a calmer canvas; the colours stay in the API so
+  // callers need no change.
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(color: backgroundColor),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -120,
-            right: -90,
-            width: 340,
-            height: 340,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      primaryGlow.withValues(alpha: 0.08),
-                      primaryGlow.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 180,
-            left: -140,
-            width: 320,
-            height: 320,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      accentGlow.withValues(alpha: 0.06),
-                      accentGlow.withValues(alpha: 0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      ColoredBox(color: backgroundColor, child: child);
 }
 
 /// Smooth opaque page transition builder:
@@ -119,7 +74,7 @@ class SmoothPageTransitionsBuilder extends PageTransitionsBuilder {
             boxShadow: entering
                 ? const [
                     BoxShadow(
-                      color: Color(0x180B1F12),
+                      color: Color(0x1416161A),
                       blurRadius: 24,
                       offset: Offset(-6, 0),
                     ),

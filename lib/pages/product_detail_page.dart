@@ -30,22 +30,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     toast(context, ok ? 'Promo code applied' : 'That code is not recognised.');
   }
 
-  void _addToCart() {
+  /// Header cart button: where the add-to-cart flight lands on this page.
+  final _cartKey = GlobalKey();
+
+  void _addToCart(BuildContext button) {
     app.addToCart(_p.id, _qty);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$_qty × ${_p.name} added to cart'),
-          duration: const Duration(milliseconds: 1600),
-          margin: EdgeInsets.fromLTRB(
-            Sp.page,
-            0,
-            Sp.page,
-            MediaQuery.paddingOf(context).bottom + 100,
-          ),
-        ),
-      );
+    flyToCart(button, _p.image, target: _cartKey);
   }
 
   void _zoom() {
@@ -125,9 +115,11 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) {
-          final reviews = app.reviews
-              .where((r) => r.productId == p.id)
-              .toList();
+          final reviews = [
+            ...app.reviews.where((r) => r.productId == p.id),
+            for (final c in customerReviews)
+              if (c.review.productId == p.id) c.review,
+          ];
           final avg = reviews.isEmpty
               ? 0.0
               : reviews.fold<int>(0, (a, r) => a + r.rating) / reviews.length;
@@ -269,7 +261,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: kAccent,
+                  color: kBrandGreen,
                   borderRadius: BorderRadius.circular(Rd.pill),
                   boxShadow: Elev.card,
                 ),
@@ -344,14 +336,17 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           },
         ),
         const SizedBox(width: Sp.x2),
-        _GlassButton(
-          icon: Icons.shopping_bag_outlined,
-          label: 'Cart',
-          badge: app.cartCount,
-          onTap: () {
-            shellIndex.value = 2;
-            Navigator.of(context).popUntil((r) => r.isFirst);
-          },
+        CartBump(
+          key: _cartKey,
+          child: _GlassButton(
+            icon: Icons.shopping_bag_outlined,
+            label: 'Cart',
+            badge: app.cartCount,
+            onTap: () {
+              shellIndex.value = 2;
+              Navigator.of(context).popUntil((r) => r.isFirst);
+            },
+          ),
         ),
       ],
     );
@@ -375,193 +370,205 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(p.name, style: AppText.formTitle(kInk)),
-          const SizedBox(height: Sp.x2),
-          Row(
-            children: [
-              StarRating(value: avg == 0 ? 5 : avg.round(), size: 18),
-              const SizedBox(width: Sp.x2),
-              Text(
-                reviews.isEmpty
-                    ? 'No reviews yet'
-                    : '${avg.toStringAsFixed(1)} · ${reviews.length} ${reviews.length == 1 ? 'review' : 'reviews'}',
-                style: dm(13, weight: FontWeight.w500, color: kMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: Sp.x4),
-          Container(
-            padding: const EdgeInsets.all(Sp.x4),
-            decoration: BoxDecoration(
-              color: kSurfaceMuted,
-              borderRadius: BorderRadius.circular(Rd.lg),
-              border: Border.all(color: kBorder),
+      child: ContentWidth(
+        maxWidth: 640,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '${brands.firstWhere((b) => b.id == p.brandId).title.replaceAll(' Products', '')} · ${p.category}',
+              style: dm(13, weight: FontWeight.w600, color: kSubtle),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            app.priceText(p),
-                            style: AppText.price(
-                              26,
-                              color: p.oldPrice != null || disc > 0
-                                  ? kBuyGreen
-                                  : kInk,
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: Sp.x1),
-                            child: Text(
-                              '/ ${p.unit}',
-                              style: dm(
-                                13,
-                                weight: FontWeight.w600,
-                                color: kMuted,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (disc > 0) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: kSoftGreen,
-                                borderRadius: BorderRadius.circular(Rd.pill),
-                              ),
-                              child: Text(
-                                '${app.promoCode} applied',
-                                style: dm(
-                                  11,
-                                  weight: FontWeight.w800,
-                                  color: kBuyGreen,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ] else if (p.oldPrice != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Text(
-                              moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
-                              style: dm(13, color: kSubtle, tabular: true)
-                                  .copyWith(
-                                    decoration: TextDecoration.lineThrough,
-                                  ),
-                            ),
-                            const SizedBox(width: Sp.x2),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: kSoftGreen,
-                                borderRadius: BorderRadius.circular(Rd.pill),
-                              ),
-                              child: Text(
-                                'Save ${p.savingPercent}%',
-                                style: dm(
-                                  11,
-                                  weight: FontWeight.w800,
-                                  color: kBuyGreen,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_qty > 1)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text('Subtotal', style: dm(11, color: kMuted)),
-                      Text(
-                        app.priceText(p, _qty),
-                        style: urbanist(
-                          18,
-                          weight: FontWeight.w800,
-                          color: kBrandGreen,
-                          tabular: true,
-                        ),
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-          if (p.demo) ...[
+            const SizedBox(height: Sp.x1),
+            Text(p.name, style: AppText.formTitle(kInk)),
             const SizedBox(height: Sp.x2),
             Row(
               children: [
-                const Icon(Icons.info_outline, size: 15, color: kSubtle),
-                const SizedBox(width: Sp.x1),
-                Expanded(
-                  child: Text(
-                    'Estimated price. The final price is confirmed on order.',
-                    style: dm(12, color: kSubtle),
-                  ),
+                if (reviews.isNotEmpty) ...[
+                  StarRating(value: avg.round(), size: 18),
+                  const SizedBox(width: Sp.x2),
+                ],
+                Text(
+                  reviews.isEmpty
+                      ? 'No reviews yet'
+                      : '${avg.toStringAsFixed(1)} · ${reviews.length} ${reviews.length == 1 ? 'review' : 'reviews'}',
+                  style: dm(13, weight: FontWeight.w500, color: kMuted),
                 ),
               ],
             ),
-          ],
-          const SizedBox(height: Sp.x3),
-          _promoField(),
-          const SizedBox(height: Sp.x4),
-          _deliveryCard(),
-          const SizedBox(height: Sp.x6),
-          _title('Features'),
-          for (final f in p.features)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Sp.x3),
+            const SizedBox(height: Sp.x4),
+            Container(
+              padding: const EdgeInsets.all(Sp.x4),
+              decoration: BoxDecoration(
+                color: kSurfaceMuted,
+                borderRadius: BorderRadius.circular(Rd.xl),
+              ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    margin: const EdgeInsets.only(top: 1, right: Sp.x3),
-                    decoration: const BoxDecoration(
-                      color: kSoftGreen,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      size: 14,
-                      color: kBuyGreen,
-                    ),
-                  ),
                   Expanded(
-                    child: Text(f, style: dm(14, color: kInk, height: 1.45)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            Text(
+                              app.priceText(p),
+                              style: AppText.price(
+                                26,
+                                color: p.oldPrice != null || disc > 0
+                                    ? kBrandGreen
+                                    : kInk,
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.only(left: Sp.x1),
+                              child: Text(
+                                '/ ${p.unit}',
+                                style: dm(
+                                  13,
+                                  weight: FontWeight.w600,
+                                  color: kMuted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (disc > 0) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: kSoftGreen,
+                                  borderRadius: BorderRadius.circular(Rd.pill),
+                                ),
+                                child: Text(
+                                  '${app.promoCode} applied',
+                                  style: dm(
+                                    11,
+                                    weight: FontWeight.w800,
+                                    color: kBuyGreen,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ] else if (p.oldPrice != null) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Text(
+                                moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
+                                style: dm(13, color: kSubtle, tabular: true)
+                                    .copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                              ),
+                              const SizedBox(width: Sp.x2),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: kSoftGreen,
+                                  borderRadius: BorderRadius.circular(Rd.pill),
+                                ),
+                                child: Text(
+                                  'Save ${p.savingPercent}%',
+                                  style: dm(
+                                    11,
+                                    weight: FontWeight.w800,
+                                    color: kBuyGreen,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
+                  if (_qty > 1)
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text('Subtotal', style: dm(11, color: kMuted)),
+                        Text(
+                          app.priceText(p, _qty),
+                          style: urbanist(
+                            18,
+                            weight: FontWeight.w800,
+                            color: kBrandGreen,
+                            tabular: true,
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
             ),
-          const SizedBox(height: Sp.x6),
-          _reviews(p, reviews, avg),
-        ],
+            if (p.demo) ...[
+              const SizedBox(height: Sp.x2),
+              Row(
+                children: [
+                  const Icon(Icons.info_outline, size: 15, color: kSubtle),
+                  const SizedBox(width: Sp.x1),
+                  Expanded(
+                    child: Text(
+                      'Estimated price. The final price is confirmed on order.',
+                      style: dm(12, color: kSubtle),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: Sp.x3),
+            _promoField(),
+            const SizedBox(height: Sp.x4),
+            _deliveryCard(),
+            const SizedBox(height: Sp.x6),
+            _title('Specifications'),
+            _specs(p),
+            const SizedBox(height: Sp.x6),
+            _title('Features'),
+            for (final f in p.features)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Sp.x3),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 22,
+                      height: 22,
+                      margin: const EdgeInsets.only(top: 1, right: Sp.x3),
+                      decoration: const BoxDecoration(
+                        color: kSoftGreen,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.check_rounded,
+                        size: 14,
+                        color: kBuyGreen,
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(f, style: dm(14, color: kInk, height: 1.45)),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: Sp.x6),
+            _reviews(p, reviews, avg),
+          ],
+        ),
       ),
     );
   }
@@ -596,68 +603,147 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         ),
       );
     }
-    return Row(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _promo,
-            textCapitalization: TextCapitalization.characters,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _applyPromo(),
-            decoration: InputDecoration(
-              hintText: 'Promo code',
-              isDense: true,
-              prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Rd.lg),
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.only(left: Sp.x4, right: 6),
+      decoration: BoxDecoration(
+        color: kSurface,
+        borderRadius: BorderRadius.circular(Rd.pill),
+        border: Border.all(color: kBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.local_offer_outlined, size: 18, color: kMuted),
+          const SizedBox(width: Sp.x2),
+          Expanded(
+            child: TextField(
+              controller: _promo,
+              textCapitalization: TextCapitalization.characters,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _applyPromo(),
+              cursorColor: kBrandGreen,
+              style: dm(14, weight: FontWeight.w600, color: kInk),
+              decoration: InputDecoration.collapsed(
+                hintText: 'Have a promo code?',
+                hintStyle: dm(14, color: kSubtle),
               ),
             ),
           ),
-        ),
-        const SizedBox(width: Sp.x2),
-        FilledButton(onPressed: _applyPromo, child: const Text('Apply')),
-      ],
+          Tappable(
+            onTap: _applyPromo,
+            child: Container(
+              height: 40,
+              padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: kInk,
+                borderRadius: BorderRadius.circular(Rd.pill),
+              ),
+              child: Text(
+                'Apply',
+                style: dm(13, weight: FontWeight.w600, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _deliveryCard() {
-    return Container(
-      padding: const EdgeInsets.all(Sp.x4),
-      decoration: BoxDecoration(
-        color: kSoftGreen.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(Rd.lg),
-        border: Border.all(color: kBrandGreen.withValues(alpha: 0.2)),
-      ),
+    Widget row(IconData icon, String title, String sub) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: Sp.x2),
       child: Row(
         children: [
           Container(
-            width: 44,
-            height: 44,
-            decoration: const BoxDecoration(
-              color: kSurface,
-              shape: BoxShape.circle,
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: kSurfaceMuted,
+              borderRadius: BorderRadius.circular(Rd.md),
             ),
-            child: const Icon(
-              Icons.local_shipping_outlined,
-              color: kBrandGreen,
-            ),
+            child: Icon(icon, size: 20, color: kInk),
           ),
           const SizedBox(width: Sp.x3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Free factory-direct delivery',
-                  style: dm(14, weight: FontWeight.w700, color: kInk),
-                ),
-                Text(
-                  'Estimated arrival by ${deliveryEta()}',
-                  style: dm(12, weight: FontWeight.w600, color: kBuyGreen),
-                ),
+                Text(title, style: dm(14, weight: FontWeight.w600)),
+                Text(sub, style: dm(12, color: kMuted)),
               ],
             ),
           ),
+        ],
+      ),
+    );
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x2),
+      decoration: BoxDecoration(
+        color: kSurface,
+        borderRadius: BorderRadius.circular(Rd.xl),
+        border: Border.all(color: kBorder),
+      ),
+      child: Column(
+        children: [
+          row(
+            Icons.local_shipping_outlined,
+            'Free factory-direct delivery',
+            'Estimated arrival by ${deliveryEta()}',
+          ),
+          const Divider(height: 1),
+          row(
+            Icons.verified_outlined,
+            'Genuine manufacturer stock',
+            'Sourced directly from the manufacturer',
+          ),
+          const Divider(height: 1),
+          row(
+            Icons.payments_outlined,
+            'Cash on delivery available',
+            'Or pay with bKash, Nagad or card',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _specs(Product p) {
+    final rows = <(String, String)>[
+      ('Brand', brands.firstWhere((b) => b.id == p.brandId).title),
+      ('Category', p.category),
+      ('Sold per', p.unit),
+      if (p.size != null) ('Size', p.size!),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        color: kSurfaceMuted,
+        borderRadius: BorderRadius.circular(Rd.xl),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x1),
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: kInk.withValues(alpha: 0.06)),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Sp.x3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 96,
+                    child: Text(rows[i].$1, style: dm(14, color: kMuted)),
+                  ),
+                  Expanded(
+                    child: Text(
+                      rows[i].$2,
+                      style: dm(14, weight: FontWeight.w600, color: kInk),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -723,7 +809,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               margin: const EdgeInsets.only(bottom: Sp.x3),
               padding: const EdgeInsets.all(Sp.x4),
               decoration: BoxDecoration(
-                color: kSurfaceMuted,
+                color: kSurface,
                 borderRadius: BorderRadius.circular(Rd.lg),
                 border: Border.all(color: kBorder),
               ),
@@ -732,7 +818,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 children: [
                   Row(
                     children: [
-                      StarRating(value: r.rating, size: 16),
+                      Text(
+                        _reviewer(r),
+                        style: dm(14, weight: FontWeight.w600, color: kInk),
+                      ),
+                      const SizedBox(width: Sp.x2),
+                      StarRating(value: r.rating, size: 14),
                       const Spacer(),
                       Text(r.date, style: dm(12, color: kSubtle)),
                     ],
@@ -749,11 +840,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
   }
 
+  String _reviewer(Review r) {
+    for (final c in customerReviews) {
+      if (identical(c.review, r)) return c.name;
+    }
+    return 'You';
+  }
+
   Widget _title(String t, {double bottom = Sp.x3}) => Padding(
     padding: EdgeInsets.only(bottom: bottom),
     child: Text(
       t,
-      style: urbanist(18, weight: FontWeight.w800, color: kInk),
+      style: urbanist(18, weight: FontWeight.w700, color: kInk),
     ),
   );
 
@@ -761,8 +859,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   Widget _actionBar(Product p) {
     return GlassPanel(
-      radius: Rd.xl,
-      opacity: 0.9,
+      radius: Rd.xxl,
+      opacity: 0.82,
       child: Padding(
         padding: const EdgeInsets.all(Sp.x3),
         child: Row(
@@ -770,49 +868,51 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             _QtyPill(value: _qty, onChanged: (v) => setState(() => _qty = v)),
             const SizedBox(width: Sp.x3),
             Expanded(
-              child: _ActionButton(
-                color: kBrandGreen,
-                onTap: _addToCart,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.add_shopping_cart_rounded,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      const SizedBox(width: Sp.x2),
-                      Text(
-                        'Add to cart',
-                        style: dm(
-                          14,
-                          weight: FontWeight.w700,
+              child: Builder(
+                builder: (button) => _ActionButton(
+                  color: kBrandGreen,
+                  onTap: () => _addToCart(button),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(
+                          Icons.add_shopping_cart_rounded,
                           color: Colors.white,
+                          size: 18,
                         ),
-                      ),
-                      const SizedBox(width: Sp.x2),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Sp.x2,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(Rd.pill),
-                        ),
-                        child: Text(
-                          app.priceText(p, _qty),
+                        const SizedBox(width: Sp.x2),
+                        Text(
+                          'Add to cart',
                           style: dm(
-                            12,
-                            weight: FontWeight.w800,
+                            15,
+                            weight: FontWeight.w600,
                             color: Colors.white,
-                            tabular: true,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: Sp.x2),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Sp.x2,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(Rd.pill),
+                          ),
+                          child: Text(
+                            app.priceText(p, _qty),
+                            style: dm(
+                              12,
+                              weight: FontWeight.w800,
+                              color: Colors.white,
+                              tabular: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -914,9 +1014,9 @@ class _QtyPill extends StatelessWidget {
       icon: Icon(i, size: 18, color: kInk),
     );
     return Container(
-      height: Sp.control,
+      height: 52,
       decoration: BoxDecoration(
-        color: kSurfaceMuted,
+        color: kSurface,
         borderRadius: BorderRadius.circular(Rd.pill),
         border: Border.all(color: kBorder),
       ),
@@ -963,16 +1063,20 @@ class _ActionButton extends StatelessWidget {
   Widget build(BuildContext context) => Tappable(
     onTap: onTap,
     child: Container(
-      height: Sp.control,
+      height: 52,
       padding: const EdgeInsets.symmetric(horizontal: Sp.x3),
       decoration: BoxDecoration(
-        color: color,
         borderRadius: BorderRadius.circular(Rd.pill),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, 0.08)!, color],
+        ),
         boxShadow: [
           BoxShadow(
-            color: color.withValues(alpha: 0.28),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: color.withValues(alpha: 0.24),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),

@@ -5,16 +5,9 @@ import 'package:flutter/services.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import 'sheets.dart';
-import 'watermarks.dart';
 
 /// Which tab of the main shell is showing (0 home … 4 profile).
 final shellIndex = ValueNotifier<int>(0);
-
-/// Bumped to ask Home to scroll up and focus its search field.
-final searchRequest = ValueNotifier<int>(0);
-
-/// True while Home's search field has focus (lights up the tab-bar search).
-final searchFocused = ValueNotifier<bool>(false);
 
 /// One way to show any product picture, everywhere: centred, never cropped,
 /// smooth scaling, a soft fade-in instead of popping, and a calm fallback if
@@ -246,18 +239,7 @@ class AppTopBar extends StatelessWidget {
               colors: [kDarkGreen, kBrandGreen],
             ),
           ),
-          child: Stack(
-            children: [
-              const Positioned.fill(
-                child: CornerDiamondsWatermark(
-                  color: Colors.white,
-                  opacity: 0.16,
-                  size: 130,
-                ),
-              ),
-              row,
-            ],
-          ),
+          child: row,
         ),
       );
     }
@@ -596,7 +578,7 @@ class PillTabs extends StatelessWidget {
                       style: dm(
                         13,
                         weight: i == index ? FontWeight.w700 : FontWeight.w600,
-                        color: i == index ? kBrandGreen : kMuted,
+                        color: i == index ? kInk : kMuted,
                       ),
                     ),
                   ),
@@ -657,10 +639,10 @@ class QtyStepper extends StatelessWidget {
     Widget btn(IconData i, VoidCallback f) => GestureDetector(
       onTap: f,
       child: Container(
-        width: 28,
-        height: 28,
+        width: 32,
+        height: 32,
         decoration: BoxDecoration(
-          color: kSurfaceMuted,
+          color: kSurface,
           shape: BoxShape.circle,
           border: Border.all(color: kBorder),
         ),
@@ -719,10 +701,10 @@ class WeTextField extends StatelessWidget {
         labelText: label,
         labelStyle: dm(13, color: kMuted),
         filled: true,
-        fillColor: kSurfaceMuted,
+        fillColor: kSurface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Sp.x4,
-          vertical: 14,
+          vertical: 16,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Rd.lg),
@@ -796,18 +778,23 @@ class PrimaryButton extends StatelessWidget {
         opacity: enabled ? 1 : 0.45,
         child: Container(
           width: width,
-          height: Sp.control,
+          height: 52,
           padding: const EdgeInsets.symmetric(horizontal: 24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(Rd.pill),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color.lerp(color, Colors.white, 0.08)!, color],
+            ),
             boxShadow: enabled
                 ? [
                     BoxShadow(
-                      color: color.withValues(alpha: 0.28),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
+                      color: color.withValues(alpha: 0.24),
+                      blurRadius: 18,
+                      offset: const Offset(0, 8),
                     ),
                   ]
                 : null,
@@ -820,9 +807,13 @@ class PrimaryButton extends StatelessWidget {
                 Icon(icon, size: 18, color: Colors.white),
                 const SizedBox(width: Sp.x2),
               ],
-              Text(
-                label,
-                style: dm(15, weight: FontWeight.w700, color: Colors.white),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: dm(16, weight: FontWeight.w600, color: Colors.white),
+                ),
               ),
             ],
           ),
@@ -830,6 +821,120 @@ class PrimaryButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quiet outlined pill for secondary actions next to a [PrimaryButton].
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.icon,
+    this.width,
+  });
+  final String label;
+  final VoidCallback? onTap;
+  final IconData? icon;
+  final double? width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tappable(
+      onTap: onTap,
+      child: Opacity(
+        opacity: onTap == null ? 0.45 : 1,
+        child: Container(
+          width: width,
+          height: 52,
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: kSurface,
+            borderRadius: BorderRadius.circular(Rd.pill),
+            border: Border.all(color: kBorder, width: 1.2),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icon != null) ...[
+                Icon(icon, size: 18, color: kInk),
+                const SizedBox(width: Sp.x2),
+              ],
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: dm(15, weight: FontWeight.w600, color: kInk),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section title row with an optional trailing text action ("See all").
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+    this.padding = const EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, Sp.x3),
+  });
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: urbanist(20, weight: FontWeight.w700, color: kInk),
+            ),
+          ),
+          if (action != null)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onAction,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Sp.x1),
+                child: Text(
+                  action!,
+                  style: dm(14, weight: FontWeight.w600, color: kBrandGreen),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Centres page content and caps its width on tablets so forms and
+/// checkout cards never stretch edge to edge.
+class ContentWidth extends StatelessWidget {
+  const ContentWidth({super.key, required this.child, this.maxWidth = 560});
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
 }
 
 /// Bottom sheet with a wide drag handle, 18px Bold title, and form body
@@ -1051,6 +1156,7 @@ class LiquidGlass extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: r,
           color: solid ? kSurface : null,
+          // Light frost that is brighter at the top, like real glass.
           gradient: solid
               ? null
               : LinearGradient(
@@ -1058,13 +1164,31 @@ class LiquidGlass extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     Colors.white.withValues(
-                      alpha: (opacity + 0.14).clamp(0, 1),
+                      alpha: (opacity + 0.18).clamp(0, 1),
                     ),
                     Colors.white.withValues(alpha: opacity.clamp(0, 1)),
                   ],
                 ),
         ),
-        child: child,
+        child: DecoratedBox(
+          // Soft diagonal sheen across the surface.
+          decoration: BoxDecoration(
+            borderRadius: r,
+            gradient: solid
+                ? null
+                : LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    stops: const [0, 0.45, 1],
+                    colors: [
+                      Colors.white.withValues(alpha: 0.22),
+                      Colors.white.withValues(alpha: 0),
+                      Colors.white.withValues(alpha: 0.08),
+                    ],
+                  ),
+          ),
+          child: child,
+        ),
       ),
     );
     return DecoratedBox(
@@ -1077,13 +1201,26 @@ class LiquidGlass extends StatelessWidget {
         child: solid
             ? body
             : BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                // Blur plus a saturation lift so colours behind glow through.
+                filter: ImageFilter.compose(
+                  outer: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                  inner: const ColorFilter.matrix(_saturate),
+                ),
                 child: body,
               ),
       ),
     );
   }
 }
+
+// 1.2x saturation colour matrix (luminance weights 0.2126/0.7152/0.0722):
+// a light lift that keeps the glass neutral over strong colours.
+const _saturate = <double>[
+  1.15748, -0.14304, -0.01444, 0, 0, //
+  -0.04252, 1.05696, -0.01444, 0, 0, //
+  -0.04252, -0.14304, 1.18556, 0, 0, //
+  0, 0, 0, 1, 0,
+];
 
 class _LiquidEdge extends CustomPainter {
   const _LiquidEdge(this.radius);
@@ -1102,12 +1239,12 @@ class _LiquidEdge extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2
         ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
           colors: [
-            Colors.white,
-            kBorder.withValues(alpha: 0.7),
-            Colors.white.withValues(alpha: 0.85),
+            Colors.white.withValues(alpha: 0.95),
+            Colors.white.withValues(alpha: 0.35),
+            kInk.withValues(alpha: 0.06),
           ],
         ).createShader(rect),
     );
@@ -1266,4 +1403,185 @@ class EmptyHero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bumped when an item lands in the cart; [CartBump] widgets bounce on it.
+final cartBump = ValueNotifier<int>(0);
+
+/// The cart icon in the bottom bar: default landing spot for [flyToCart].
+final cartTabKey = GlobalKey(debugLabel: 'cartTab');
+
+/// Flies a thumbnail of [image] from the widget at [from] into the cart
+/// icon at [target] (the bottom-bar cart by default). When that icon is not
+/// on screen it lands in the bottom-right corner.
+void flyToCart(BuildContext from, String image, {GlobalKey? target}) {
+  final overlay = Overlay.maybeOf(from, rootOverlay: true);
+  final box = from.findRenderObject() as RenderBox?;
+  if (overlay == null ||
+      box == null ||
+      !box.attached ||
+      MediaQuery.disableAnimationsOf(from)) {
+    cartBump.value++;
+    return;
+  }
+  final ob = overlay.context.findRenderObject()! as RenderBox;
+  Offset centre(RenderBox b) =>
+      b.localToGlobal(b.size.center(Offset.zero), ancestor: ob);
+
+  final tCtx = (target ?? cartTabKey).currentContext;
+  final tBox = tCtx?.findRenderObject() as RenderBox?;
+  final visible =
+      tCtx != null &&
+      tBox != null &&
+      tBox.attached &&
+      (ModalRoute.of(tCtx)?.isCurrent ?? true);
+  final end = visible
+      ? centre(tBox)
+      : Offset(ob.size.width - 44, ob.size.height - 60);
+
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (_) => _FlyingItem(
+      image: image,
+      start: centre(box),
+      end: end,
+      onDone: () {
+        entry.remove();
+        cartBump.value++;
+      },
+    ),
+  );
+  overlay.insert(entry);
+}
+
+class _FlyingItem extends StatefulWidget {
+  const _FlyingItem({
+    required this.image,
+    required this.start,
+    required this.end,
+    required this.onDone,
+  });
+  final String image;
+  final Offset start;
+  final Offset end;
+  final VoidCallback onDone;
+
+  @override
+  State<_FlyingItem> createState() => _FlyingItemState();
+}
+
+class _FlyingItemState extends State<_FlyingItem>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 720),
+  )..forward().whenComplete(widget.onDone);
+  late final _t = CurvedAnimation(parent: _c, curve: Curves.easeInOutCubic);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.start, e = widget.end;
+    // Control point above both ends gives the throw its arc.
+    final ctrl = Offset(
+      s.dx + (e.dx - s.dx) * 0.35,
+      (s.dy < e.dy ? s.dy : e.dy) - 140,
+    );
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _t,
+        builder: (_, _) {
+          final t = _t.value, u = 1 - t;
+          final p = s * (u * u) + ctrl * (2 * u * t) + e * (t * t);
+          final size = 58 - 36 * t;
+          return Stack(
+            children: [
+              Positioned(
+                left: p.dx - size / 2,
+                top: p.dy - size / 2,
+                width: size,
+                height: size,
+                child: Opacity(
+                  opacity: t < 0.85 ? 1 : (1 - t) / 0.15,
+                  child: Transform.rotate(
+                    angle: t * 0.6,
+                    child: Container(
+                      padding: EdgeInsets.all(size * 0.12),
+                      decoration: BoxDecoration(
+                        color: kSurface,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: kBorder),
+                        boxShadow: Elev.raised,
+                      ),
+                      child: ClipOval(child: ProductImage(widget.image)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Gives its child a quick springy pop each time [cartBump] changes.
+class CartBump extends StatefulWidget {
+  const CartBump({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<CartBump> createState() => _CartBumpState();
+}
+
+class _CartBumpState extends State<CartBump>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 460),
+  );
+  late final _scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.32,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 35,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.32,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.elasticOut)),
+      weight: 65,
+    ),
+  ]).animate(_c);
+
+  void _pop() {
+    HapticFeedback.lightImpact();
+    _c.forward(from: 0);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    cartBump.addListener(_pop);
+  }
+
+  @override
+  void dispose() {
+    cartBump.removeListener(_pop);
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
 }

@@ -10,29 +10,29 @@ export 'transitions.dart';
 // --- Brand palette (names kept from the old green brand; values are now the logo red) ---
 const kBrandGreen = Color(0xFFD9252C); // primary actions, active states
 const kBuyGreen = Color(0xFFB01E24); // strong confirm (Buy Now)
-const kDarkGreen = Color(0xFF5C1014); // deep surfaces
-const kGreen = Color(0xFF28963C); // success text / icons
-const kAccent = Color(0xFFE36B35); // promos, badges, selection outline
+const kDarkGreen = Color(0xFF4A0D11); // deep surfaces
+const kGreen = Color(0xFF1F9D55); // success text / icons
+const kAccent = Color(0xFFEA6A2A); // promos, badges, selection outline
 const kBrown = Color(0xFF8E2A14); // add-to-cart accent
 
 // --- Neutrals & surfaces ---------------------------------------------------
-const kInk = Color(0xFF1A1F1B); // primary text and icons
-const kMuted = Color(0xFF5A625C); // secondary text
-const kSubtle = Color(0xFF848C86); // captions, disabled
-const kCanvas = Color(0xFFF3F6F3); // crisp light architectural canvas
+const kInk = Color(0xFF16161A); // primary text and icons
+const kMuted = Color(0xFF5E6068); // secondary text
+const kSubtle = Color(0xFF94969E); // captions, disabled
+const kCanvas = Color(0xFFF7F6F4); // warm off-white canvas
 const kSurface = Color(0xFFFFFFFF); // elevated card surface
-const kSurfaceMuted = Color(0xFFEDF1ED); // inset wells inside cards
-const kBorder = Color(0xFFE2E7E2); // 1px hairline border
-const kBarGrey = Color(0x1F2C352E); // subtle dividers / tracks
-const kPanel = Color(0xFFF0F4F0); // inset container fill
+const kSurfaceMuted = Color(0xFFF2F1EE); // inset wells inside cards
+const kBorder = Color(0xFFE9E7E3); // 1px hairline border
+const kBarGrey = Color(0x1F16161A); // subtle dividers / tracks
+const kPanel = Color(0xFFF2F1EE); // inset container fill
 
 // --- Surface tints (per product family) ------------------------------------
-const kBeige = Color(0xFFF7ECE4);
-const kPeach = Color(0xFFF8DFCE);
-const kMint = Color(0xFFFADADC);
-const kSoftGreen = Color(0xFFFBE3E4); // success / applied tint
+const kBeige = Color(0xFFF5EEE6);
+const kPeach = Color(0xFFF3EAE3);
+const kMint = Color(0xFFE9EEF0);
+const kSoftGreen = Color(0xFFFDECEC); // soft brand tint (selected / applied)
 const kSoftPeach = Color(0xFFFFE5D4); // warm gradient end
-const kFavorite = Color(0xFFE53935); // filled heart
+const kFavorite = Color(0xFFE5383B); // filled heart
 
 // Light ends of the promo gradients.
 const kAccentLight = Color(0xFFF49A4E);

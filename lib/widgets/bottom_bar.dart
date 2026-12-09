@@ -5,19 +5,19 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/app_state.dart';
 import '../core/theme.dart';
 import 'common.dart';
+import 'promo_sheet.dart';
 
 /// Floating frosted-glass tab dock with a sliding active pill and separate
-/// quick-search button; content scrolls cleanly beneath (Scaffold.extendBody).
+/// promo-code button; content scrolls cleanly beneath (Scaffold.extendBody).
 class WeBottomBar extends StatefulWidget {
   const WeBottomBar({super.key, required this.index, required this.onChanged});
   final int index;
   final ValueChanged<int> onChanged;
 
-  // Tab indexes shown in the capsule; Search (1) is its own round button.
+  // Tab indexes shown in the capsule (slot 1 is unused).
   static const _tabs = [0, 2, 3, 4];
   static const _icons = {
     0: 'assets/icons/nav_home.svg',
-    1: 'assets/icons/nav_search.svg',
     2: 'assets/icons/nav_cart.svg',
     3: 'assets/icons/nav_heart.svg',
     4: 'assets/icons/nav_user.svg',
@@ -88,8 +88,8 @@ class _WeBottomBarState extends State<WeBottomBar> {
             Expanded(
               child: LiquidGlass(
                 radius: 34,
-                blur: 20,
-                opacity: 0.84,
+                blur: 24,
+                opacity: 0.5,
                 child: SizedBox(
                   height: _height,
                   child: LayoutBuilder(
@@ -130,17 +130,25 @@ class _WeBottomBarState extends State<WeBottomBar> {
                                     scale: _held ? 1.08 : 1,
                                     duration: const Duration(milliseconds: 200),
                                     curve: Curves.easeOutBack,
+                                    // Apple-style frosted highlight, no brand tint.
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: kBrandGreen.withValues(
-                                          alpha: _held ? 0.18 : 0.12,
+                                        color: Colors.white.withValues(
+                                          alpha: _held ? 0.9 : 0.75,
                                         ),
                                         borderRadius: BorderRadius.circular(28),
                                         border: Border.all(
-                                          color: kBrandGreen.withValues(
-                                            alpha: 0.18,
+                                          color: Colors.white.withValues(
+                                            alpha: 0.9,
                                           ),
                                         ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: kInk.withValues(alpha: 0.08),
+                                            blurRadius: 10,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
@@ -164,10 +172,9 @@ class _WeBottomBarState extends State<WeBottomBar> {
                                             : t == 3
                                             ? app.favorites.length
                                             : 0,
-                                        badgeColor: t == 2
-                                            ? kBrandGreen
-                                            : kFavorite,
+                                        badgeColor: kInk,
                                         badgeTextColor: Colors.white,
+                                        isCart: t == 2,
                                       ),
                                     ),
                                 ],
@@ -182,67 +189,45 @@ class _WeBottomBarState extends State<WeBottomBar> {
               ),
             ),
             const SizedBox(width: Sp.x3),
-            ValueListenableBuilder<bool>(
-              valueListenable: searchFocused,
-              builder: (context, active, _) => Semantics(
-                button: true,
-                selected: active,
-                label: 'Search',
-                child: Tappable(
-                  onTap: () => onChanged(1),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    curve: Curves.easeOutCubic,
-                    width: _height,
-                    height: _height,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      boxShadow: active
-                          ? [
-                              BoxShadow(
-                                color: kBrandGreen.withValues(alpha: 0.35),
-                                blurRadius: 20,
-                                offset: const Offset(0, 6),
-                              ),
-                            ]
-                          : Elev.raised,
-                    ),
-                    child: active
-                        ? Container(
-                            decoration: const BoxDecoration(
-                              color: kBrandGreen,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: SvgPicture.asset(
-                                _icons[1]!,
-                                width: 24,
-                                height: 24,
-                                colorFilter: const ColorFilter.mode(
-                                  Colors.white,
-                                  BlendMode.srcIn,
-                                ),
-                              ),
-                            ),
-                          )
-                        : LiquidGlass(
-                            radius: _height / 2,
-                            blur: 20,
-                            opacity: 0.84,
-                            shadow: false,
-                            child: Center(
-                              child: SvgPicture.asset(
-                                _icons[1]!,
-                                width: 24,
-                                height: 24,
-                                colorFilter: const ColorFilter.mode(
-                                  kInk,
-                                  BlendMode.srcIn,
-                                ),
-                              ),
-                            ),
-                          ),
+            // Promo code button: one code discounts every product.
+            Semantics(
+              button: true,
+              selected: app.promoCode != null,
+              label: app.promoCode == null
+                  ? 'Add promo code'
+                  : 'Promo code ${app.promoCode} applied',
+              child: Tappable(
+                onTap: () => showPromoSheet(context),
+                child: Container(
+                  width: _height,
+                  height: _height,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: Elev.raised,
                   ),
+                  child: app.promoCode != null
+                      ? Container(
+                          decoration: const BoxDecoration(
+                            color: kInk,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.local_offer_rounded,
+                            size: 24,
+                            color: Colors.white,
+                          ),
+                        )
+                      : LiquidGlass(
+                          radius: _height / 2,
+                          blur: 24,
+                          opacity: 0.5,
+                          shadow: false,
+                          child: const Icon(
+                            Icons.local_offer_outlined,
+                            size: 24,
+                            color: kInk,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -262,7 +247,11 @@ class _NavItem extends StatelessWidget {
     required this.badge,
     required this.badgeColor,
     required this.badgeTextColor,
+    this.isCart = false,
   });
+
+  /// The cart tab: target of the add-to-cart flight, and bounces on landing.
+  final bool isCart;
 
   final String icon;
   final String label;
@@ -274,7 +263,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? kBrandGreen : kMuted;
+    final color = active ? kInk : kMuted;
     return Semantics(
       button: true,
       selected: active,
@@ -292,12 +281,25 @@ class _NavItem extends StatelessWidget {
                 AnimatedScale(
                   scale: active ? 1.06 : 1,
                   duration: const Duration(milliseconds: 180),
-                  child: SvgPicture.asset(
-                    icon,
-                    width: 22,
-                    height: 22,
-                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                  ),
+                  child: isCart
+                      ? CartBump(
+                          key: cartTabKey,
+                          child: SvgPicture.asset(
+                            icon,
+                            width: 22,
+                            height: 22,
+                            colorFilter: ColorFilter.mode(
+                              color,
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                        )
+                      : SvgPicture.asset(
+                          icon,
+                          width: 22,
+                          height: 22,
+                          colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                        ),
                 ),
                 const SizedBox(height: 3),
                 Text(

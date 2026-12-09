@@ -15,11 +15,35 @@ class AppState extends ChangeNotifier {
 
   final Set<String> favorites = {};
   final Map<String, int> cart = {};
-  final List<Address> addresses = [];
-  final List<PayCard> cards = [];
+  // Demo data so checkout and the profile screens are never empty on first run.
+  final List<Address> addresses = [
+    const Address(
+      id: 'a1',
+      label: 'Home',
+      name: 'Rafiq Ahmed',
+      phone: '+880 1712-345678',
+      line: 'House 12, Road 7, Dhanmondi, Dhaka 1205',
+    ),
+    const Address(
+      id: 'a2',
+      label: 'Site office',
+      name: 'Rafiq Ahmed',
+      phone: '+880 1819-224466',
+      line: 'Plot 45, Tejgaon I/A, Dhaka 1208',
+    ),
+  ];
+  final List<PayCard> cards = [
+    const PayCard(
+      id: 'c1',
+      brand: 'Visa',
+      last4: '4242',
+      holder: 'Rafiq Ahmed',
+      expiry: '08/28',
+    ),
+  ];
   final List<Review> reviews = [];
-  String? defaultAddressId;
-  String? defaultCardId;
+  String? defaultAddressId = 'a1';
+  String? defaultCardId = 'c1';
 
   String? promoCode;
   double promoAmount = 0; // BDT off per unit (capped by Product.markup)
@@ -30,31 +54,66 @@ class AppState extends ChangeNotifier {
   bool notifyOffers = false;
 
   final List<Order> orders = [
-    const Order(
-      id: '642624624248',
-      date: '05-12-2019',
-      tracking: 'IW3475453455',
-      quantity: 5,
-      total: 2000,
-      status: OrderStatus.delivered,
+    _seedOrder(
+      '104822719930',
+      '06-12-2026',
+      '11-12-2026',
+      OrderStatus.processing,
+      const [OrderItem('opc', 20), OrderItem('geosheet_200', 40)],
+      'bKash',
     ),
-    const Order(
-      id: '19470343544',
-      date: '05-12-2019',
-      tracking: 'IW3475453455',
-      quantity: 3,
-      total: 112,
-      status: OrderStatus.delivered,
+    _seedOrder(
+      '104781150372',
+      '21-11-2026',
+      '26-11-2026',
+      OrderStatus.delivered,
+      const [OrderItem('brick3', 30), OrderItem('ppc', 12)],
+      'Visa •••• 4242',
     ),
-    const Order(
-      id: '1947034',
-      date: '05-12-2019',
-      tracking: 'IW3475453455',
-      quantity: 3,
-      total: 112,
-      status: OrderStatus.delivered,
+    _seedOrder(
+      '104703388126',
+      '02-11-2026',
+      '07-11-2026',
+      OrderStatus.delivered,
+      const [OrderItem('paver_zigzag', 25)],
+      'Cash On Delivery',
+    ),
+    _seedOrder(
+      '104659027741',
+      '18-10-2026',
+      '23-10-2026',
+      OrderStatus.cancelled,
+      const [OrderItem('geobag', 15), OrderItem('padding', 5)],
+      'Cash On Delivery',
     ),
   ];
+
+  static Order _seedOrder(
+    String id,
+    String date,
+    String eta,
+    OrderStatus status,
+    List<OrderItem> items,
+    String payment,
+  ) {
+    final subtotal = items.fold(
+      0.0,
+      (s, it) => s + productById(it.productId).price * it.qty,
+    );
+    return Order(
+      id: id,
+      date: date,
+      tracking: 'IW${id.substring(2, 12)}',
+      quantity: items.fold(0, (s, it) => s + it.qty),
+      total: subtotal,
+      status: status,
+      items: items,
+      payment: payment,
+      address: 'Home — House 12, Road 7, Dhanmondi, Dhaka 1205',
+      subtotal: subtotal,
+      estimatedDelivery: eta,
+    );
+  }
 
   int _seq = 0;
   String _newId() => '${DateTime.now().microsecondsSinceEpoch}${_seq++}';

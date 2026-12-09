@@ -52,7 +52,9 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final navHeight = 64 + (bottom < 12 ? 12.0 : bottom);
+    // The shell Scaffold uses extendBody, so the bottom padding already
+    // equals the floating nav bar's height (incl. the home-indicator inset).
+    final navHeight = bottom;
     return ListenableBuilder(
       listenable: app,
       builder: (context, _) {
@@ -62,110 +64,109 @@ class ProfilePage extends StatelessWidget {
           children: [
             PageHeader(title: 'Account', onBack: () => shellIndex.value = 0),
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  Sp.page,
-                  PageHeader.heightOf(context) + Sp.x2,
-                  Sp.page,
-                  navHeight + Sp.x6,
+              child: ContentWidth(
+                maxWidth: 640,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    Sp.page,
+                    PageHeader.heightOf(context) + Sp.x2,
+                    Sp.page,
+                    navHeight + Sp.x6,
+                  ),
+                  children: [
+                    const FormSectionHeader(
+                      title: 'My Profile',
+                      subtitle:
+                          'Manage your orders, delivery addresses & payment methods.',
+                    ),
+                    _ProfileCard(
+                      onEdit: () => _edit(context),
+                      onOrders: () => _open(context, const OrdersPage()),
+                      onSaved: () => shellIndex.value = 3,
+                      onCart: () => shellIndex.value = 2,
+                    ),
+                    const SizedBox(height: Sp.x6),
+                    const _GroupTitle('My account'),
+                    _Group(
+                      children: [
+                        _Row(
+                          icon: Icons.receipt_long_outlined,
+                          title: 'My orders',
+                          subtitle:
+                              '${app.orders.length} ${app.orders.length == 1 ? 'order' : 'orders'} placed',
+                          onTap: () => _open(context, const OrdersPage()),
+                        ),
+                        _Row(
+                          icon: Icons.location_on_outlined,
+                          title: 'Shipping addresses',
+                          subtitle: n == 0
+                              ? 'No addresses yet'
+                              : '$n ${n == 1 ? 'address' : 'addresses'} saved',
+                          onTap: () => _open(context, const AddressesPage()),
+                        ),
+                        _Row(
+                          icon: Icons.credit_card_outlined,
+                          title: 'Payment methods',
+                          subtitle: card == null
+                              ? 'No saved cards'
+                              : '${card.brand} •• ${card.last4.substring(2)}',
+                          onTap: () => _open(context, const SavedCardsPage()),
+                        ),
+                        _Row(
+                          icon: Icons.star_outline_rounded,
+                          title: 'My reviews',
+                          subtitle: '${app.reviews.length} product reviews',
+                          onTap: () => _open(context, const ReviewsPage()),
+                          last: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Sp.x5),
+                    const _GroupTitle('More'),
+                    _Group(
+                      children: [
+                        _Row(
+                          icon: Icons.settings_outlined,
+                          title: 'Settings',
+                          subtitle: 'Notifications, password',
+                          onTap: () => _open(context, const SettingsPage()),
+                        ),
+                        _Row(
+                          icon: Icons.help_outline_rounded,
+                          title: 'Help & support',
+                          subtitle: 'FAQs and contact',
+                          onTap: () => _open(context, const HelpPage()),
+                          last: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: Sp.x6),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        app.signOut();
+                        shellIndex.value = 0;
+                        Navigator.of(context).pushAndRemoveUntil(
+                          MaterialPageRoute(builder: (_) => const AuthPage()),
+                          (_) => false,
+                        );
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 19),
+                      label: Text(
+                        'Log out',
+                        style: dm(14, weight: FontWeight.w700, color: kDanger),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: kDanger,
+                        backgroundColor: kSurface,
+                        minimumSize: const Size.fromHeight(Sp.control),
+                        side: BorderSide(
+                          color: kDanger.withValues(alpha: 0.35),
+                        ),
+                        shape: const StadiumBorder(),
+                      ),
+                    ),
+                  ],
                 ),
-                children: [
-                  const FormSectionHeader(
-                    title: 'My Profile',
-                    subtitle:
-                        'Manage your orders, delivery addresses & payment methods.',
-                  ),
-                  _ProfileCard(
-                    onEdit: () => _edit(context),
-                    onOrders: () => _open(context, const OrdersPage()),
-                    onSaved: () => shellIndex.value = 3,
-                    onCart: () => shellIndex.value = 2,
-                  ),
-                  const SizedBox(height: Sp.x6),
-                  const _GroupTitle('My account'),
-                  _Group(
-                    children: [
-                      _Row(
-                        icon: Icons.receipt_long_outlined,
-                        color: kAccent,
-                        title: 'My orders',
-                        subtitle:
-                            '${app.orders.length} ${app.orders.length == 1 ? 'order' : 'orders'} placed',
-                        onTap: () => _open(context, const OrdersPage()),
-                      ),
-                      _Row(
-                        icon: Icons.location_on_outlined,
-                        color: kBrandGreen,
-                        title: 'Shipping addresses',
-                        subtitle: n == 0
-                            ? 'No addresses yet'
-                            : '$n ${n == 1 ? 'address' : 'addresses'} saved',
-                        onTap: () => _open(context, const AddressesPage()),
-                      ),
-                      _Row(
-                        icon: Icons.credit_card_outlined,
-                        color: kFacebook,
-                        title: 'Payment methods',
-                        subtitle: card == null
-                            ? 'No saved cards'
-                            : '${card.brand} •• ${card.last4.substring(2)}',
-                        onTap: () => _open(context, const SavedCardsPage()),
-                      ),
-                      _Row(
-                        icon: Icons.star_outline_rounded,
-                        color: kWarning,
-                        title: 'My reviews',
-                        subtitle: '${app.reviews.length} product reviews',
-                        onTap: () => _open(context, const ReviewsPage()),
-                        last: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Sp.x5),
-                  const _GroupTitle('More'),
-                  _Group(
-                    children: [
-                      _Row(
-                        icon: Icons.settings_outlined,
-                        color: kMuted,
-                        title: 'Settings',
-                        subtitle: 'Notifications, password',
-                        onTap: () => _open(context, const SettingsPage()),
-                      ),
-                      _Row(
-                        icon: Icons.help_outline_rounded,
-                        color: kInfo,
-                        title: 'Help & support',
-                        subtitle: 'FAQs and contact',
-                        onTap: () => _open(context, const HelpPage()),
-                        last: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: Sp.x6),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      app.signOut();
-                      shellIndex.value = 0;
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(builder: (_) => const AuthPage()),
-                        (_) => false,
-                      );
-                    },
-                    icon: const Icon(Icons.logout_rounded, size: 19),
-                    label: Text(
-                      'Log out',
-                      style: dm(14, weight: FontWeight.w700, color: kDanger),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: kDanger,
-                      backgroundColor: kSurface,
-                      minimumSize: const Size.fromHeight(Sp.control),
-                      side: BorderSide(color: kDanger.withValues(alpha: 0.35)),
-                      shape: const StadiumBorder(),
-                    ),
-                  ),
-                ],
               ),
             ),
           ],
@@ -198,24 +199,23 @@ class _ProfileCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
+                width: 64,
+                height: 64,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: kBrandGreen.withValues(alpha: 0.3),
-                    width: 2,
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [kBrandGreen, kBuyGreen],
                   ),
                 ),
-                child: CircleAvatar(
-                  radius: 30,
-                  backgroundColor: kBrandGreen,
-                  child: Text(
-                    name[0].toUpperCase(),
-                    style: urbanist(
-                      24,
-                      weight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
+                child: Text(
+                  name[0].toUpperCase(),
+                  style: urbanist(
+                    26,
+                    weight: FontWeight.w700,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -228,14 +228,14 @@ class _ProfileCard extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: urbanist(22, weight: FontWeight.w800, color: kInk),
+                      style: urbanist(22, weight: FontWeight.w700, color: kInk),
                     ),
                     if (app.email.isNotEmpty)
                       Text(
                         app.email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: dm(12, color: kMuted),
+                        style: dm(13, color: kMuted),
                       ),
                     const SizedBox(height: Sp.x2),
                     Tappable(
@@ -277,14 +277,22 @@ class _ProfileCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Sp.x5),
-          Row(
-            children: [
-              _Stat('${app.orders.length}', 'Orders', onTap: onOrders),
-              const SizedBox(width: Sp.x2),
-              _Stat('${app.favorites.length}', 'Saved', onTap: onSaved),
-              const SizedBox(width: Sp.x2),
-              _Stat('${app.cartCount}', 'In cart', onTap: onCart),
-            ],
+          Container(
+            decoration: BoxDecoration(
+              color: kSurfaceMuted,
+              borderRadius: BorderRadius.circular(Rd.lg),
+            ),
+            child: IntrinsicHeight(
+              child: Row(
+                children: [
+                  _Stat('${app.orders.length}', 'Orders', onTap: onOrders),
+                  const VerticalDivider(width: 1, indent: 14, endIndent: 14),
+                  _Stat('${app.favorites.length}', 'Saved', onTap: onSaved),
+                  const VerticalDivider(width: 1, indent: 14, endIndent: 14),
+                  _Stat('${app.cartCount}', 'In cart', onTap: onCart),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -302,20 +310,15 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(
     child: Tappable(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: Sp.x3),
-        decoration: BoxDecoration(
-          color: kSurfaceMuted,
-          borderRadius: BorderRadius.circular(Rd.lg),
-          border: Border.all(color: kBorder),
-        ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
         child: Column(
           children: [
             Text(
               value,
               style: urbanist(
-                22,
-                weight: FontWeight.w800,
+                20,
+                weight: FontWeight.w700,
                 color: kInk,
                 tabular: true,
               ),
@@ -339,8 +342,8 @@ class _GroupTitle extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(left: Sp.x1, bottom: Sp.x2),
     child: Text(
-      text.toUpperCase(),
-      style: dm(11, weight: FontWeight.w800, color: kSubtle, spacing: 0.7),
+      text,
+      style: dm(13, weight: FontWeight.w600, color: kMuted),
     ),
   );
 }
@@ -352,7 +355,7 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SurfaceCard(
     padding: EdgeInsets.zero,
-    radius: Rd.lg,
+    radius: Rd.xl,
     child: Column(children: children),
   );
 }
@@ -360,14 +363,12 @@ class _Group extends StatelessWidget {
 class _Row extends StatelessWidget {
   const _Row({
     required this.icon,
-    required this.color,
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.last = false,
   });
   final IconData icon;
-  final Color color;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
@@ -378,22 +379,22 @@ class _Row extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x3),
-        decoration: BoxDecoration(
-          border: last
-              ? null
-              : const Border(bottom: BorderSide(color: kBorder)),
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: 14),
+        foregroundDecoration: last
+            ? null
+            : const BoxDecoration(
+                border: Border(bottom: BorderSide(color: kBorder)),
+              ),
         child: Row(
           children: [
             Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: kSurfaceMuted,
                 borderRadius: BorderRadius.circular(Rd.md),
               ),
-              child: Icon(icon, size: 21, color: color),
+              child: Icon(icon, size: 20, color: kInk),
             ),
             const SizedBox(width: Sp.x3),
             Expanded(
@@ -402,8 +403,9 @@ class _Row extends StatelessWidget {
                 children: [
                   Text(
                     title,
-                    style: dm(14, weight: FontWeight.w700, color: kInk),
+                    style: dm(15, weight: FontWeight.w600, color: kInk),
                   ),
+                  const SizedBox(height: 1),
                   Text(
                     subtitle,
                     maxLines: 1,

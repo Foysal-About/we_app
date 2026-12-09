@@ -17,63 +17,72 @@ class SettingsPage extends StatelessWidget {
           children: [
             const PageHeader(title: 'Preferences'),
             Expanded(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  Sp.page,
-                  PageHeader.heightOf(context) + Sp.x2,
-                  Sp.page,
-                  MediaQuery.paddingOf(context).bottom + Sp.x6,
-                ),
-                children: [
-                  const FormSectionHeader(
-                    title: 'Settings',
-                    subtitle:
-                        'Manage notifications, security & app preferences.',
+              child: ContentWidth(
+                maxWidth: 640,
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    Sp.page,
+                    PageHeader.heightOf(context) + Sp.x2,
+                    Sp.page,
+                    MediaQuery.paddingOf(context).bottom + Sp.x6,
                   ),
-                  const _Section('Notifications'),
-                  _Switch(
-                    title: 'Order updates',
-                    subtitle: 'Confirmation, shipping and delivery',
-                    value: app.notifyOrders,
-                    onChanged: app.setNotifyOrders,
-                  ),
-                  _Switch(
-                    title: 'Offers & promotions',
-                    subtitle: 'Discounts on cement and bricks',
-                    value: app.notifyOffers,
-                    onChanged: app.setNotifyOffers,
-                  ),
-                  const SizedBox(height: Sp.x5),
-                  const _Section('Account'),
-                  _Tile(
-                    icon: Icons.lock_outline_rounded,
-                    title: 'Change password',
-                    onTap: () => _changePassword(context),
-                  ),
-                  _Tile(
-                    icon: Icons.help_outline_rounded,
-                    title: 'Help & support',
-                    onTap: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const HelpPage())),
-                  ),
-                  _Tile(
-                    icon: Icons.description_outlined,
-                    title: 'Terms & privacy',
-                    onTap: () => toast(
-                      context,
-                      'Terms & privacy are not part of this demo',
+                  children: [
+                    const FormSectionHeader(
+                      title: 'Settings',
+                      subtitle:
+                          'Manage notifications, security & app preferences.',
                     ),
-                  ),
-                  const SizedBox(height: Sp.x5),
-                  const _Section('About'),
-                  const _Tile(
-                    icon: Icons.info_outline_rounded,
-                    title: 'WE app',
-                    trailing: 'Version 1.0.0',
-                    onTap: null,
-                  ),
-                ],
+                    const _Section('Notifications'),
+                    _Group([
+                      _Switch(
+                        title: 'Order updates',
+                        subtitle: 'Confirmation, shipping and delivery',
+                        value: app.notifyOrders,
+                        onChanged: app.setNotifyOrders,
+                      ),
+                      _Switch(
+                        title: 'Offers & promotions',
+                        subtitle: 'Discounts on cement and bricks',
+                        value: app.notifyOffers,
+                        onChanged: app.setNotifyOffers,
+                      ),
+                    ]),
+                    const SizedBox(height: Sp.x6),
+                    const _Section('Account'),
+                    _Group([
+                      _Tile(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Change password',
+                        onTap: () => _changePassword(context),
+                      ),
+                      _Tile(
+                        icon: Icons.help_outline_rounded,
+                        title: 'Help & support',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const HelpPage()),
+                        ),
+                      ),
+                      _Tile(
+                        icon: Icons.description_outlined,
+                        title: 'Terms & privacy',
+                        onTap: () => toast(
+                          context,
+                          'Terms & privacy are not part of this demo',
+                        ),
+                      ),
+                    ]),
+                    const SizedBox(height: Sp.x6),
+                    const _Section('About'),
+                    const _Group([
+                      _Tile(
+                        icon: Icons.info_outline_rounded,
+                        title: 'WE app',
+                        trailing: 'Version 1.0.0',
+                        onTap: null,
+                      ),
+                    ]),
+                  ],
+                ),
               ),
             ),
           ],
@@ -122,7 +131,30 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Sp.x2, left: Sp.x1),
-    child: Text(text.toUpperCase(), style: AppText.sectionHeader(kSubtle)),
+    child: Text(
+      text,
+      style: dm(13, weight: FontWeight.w600, color: kMuted),
+    ),
+  );
+}
+
+/// One card holding a settings section, rows split by hairlines.
+class _Group extends StatelessWidget {
+  const _Group(this.children);
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+    padding: EdgeInsets.zero,
+    radius: Rd.xl,
+    child: Column(
+      children: [
+        for (var i = 0; i < children.length; i++) ...[
+          if (i > 0) const Divider(indent: Sp.x4, endIndent: Sp.x4),
+          children[i],
+        ],
+      ],
+    ),
   );
 }
 
@@ -140,31 +172,28 @@ class _Switch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Sp.x2),
-    child: SurfaceCard(
-      padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x3, Sp.x3),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: dm(14, weight: FontWeight.w700, color: kInk),
-                ),
-                Text(subtitle, style: dm(12, color: kMuted)),
-              ],
-            ),
+    padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x3, Sp.x3, Sp.x3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: dm(15, weight: FontWeight.w600, color: kInk),
+              ),
+              Text(subtitle, style: dm(12, color: kMuted)),
+            ],
           ),
-          Switch(
-            value: value,
-            activeThumbColor: Colors.white,
-            activeTrackColor: kBrandGreen,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
+        ),
+        Switch(
+          value: value,
+          activeThumbColor: Colors.white,
+          activeTrackColor: kBrandGreen,
+          onChanged: onChanged,
+        ),
+      ],
     ),
   );
 }
@@ -182,10 +211,9 @@ class _Tile extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: Sp.x2),
-    child: SurfaceCard(
-      onTap: onTap,
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.x4),
       child: SizedBox(
         height: 56,
@@ -196,7 +224,7 @@ class _Tile extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: dm(14, weight: FontWeight.w700, color: kInk),
+                style: dm(15, weight: FontWeight.w600, color: kInk),
               ),
             ),
             if (trailing != null) Text(trailing!, style: dm(12, color: kMuted)),

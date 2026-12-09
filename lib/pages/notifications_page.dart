@@ -29,7 +29,8 @@ class NotificationsPage extends StatelessWidget {
               icon: Icons.waving_hand_outlined,
               color: kBrandGreen,
               title: 'Welcome to WE',
-              body: 'Browse cement and bricks, and order in a few taps.',
+              body:
+                  'Browse cement, bricks and geosynthetics, and order for your site in a few taps.',
               when: 'Welcome',
             ),
           ];
@@ -127,7 +128,7 @@ class _NoteTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SurfaceCard(
-      radius: Rd.lg,
+      radius: Rd.xl,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -151,7 +152,7 @@ class _NoteTile extends StatelessWidget {
                     Flexible(
                       child: Text(
                         note.title,
-                        style: dm(14, weight: FontWeight.w700, color: kInk),
+                        style: dm(15, weight: FontWeight.w600, color: kInk),
                       ),
                     ),
                     const SizedBox(width: Sp.x2),

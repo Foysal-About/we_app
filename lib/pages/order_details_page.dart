@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/app_state.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
@@ -15,95 +16,118 @@ class OrderDetailsPage extends StatelessWidget {
     final o = order;
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
-      body: Column(
+      body: GlassHeaderColumn(
         children: [
-          PageHeader(title: 'Order #${o.id}', style: TopBarStyle.gradient),
+          PageHeader(title: 'Order #${o.id}'),
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(
-                Sp.page,
-                Sp.x2,
-                Sp.page,
-                bottom + Sp.x6,
-              ),
-              children: [
-                const FormSectionHeader(
-                  title: 'Order Details',
-                  subtitle: 'Live progress, items, delivery address & summary.',
+            child: ContentWidth(
+              maxWidth: 640,
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  Sp.page,
+                  Sp.x2,
+                  Sp.page,
+                  bottom + Sp.x6,
                 ),
-                _HeaderCard(order: o),
-                const SizedBox(height: Sp.x4),
-                _Card(child: _Tracker(status: o.status)),
-                if (o.items.isNotEmpty) ...[
+                children: [
+                  const GlassInsetSpacer(),
+                  const FormSectionHeader(
+                    title: 'Order Details',
+                    subtitle:
+                        'Live progress, items, delivery address & summary.',
+                  ),
+                  _HeaderCard(order: o),
+                  const SizedBox(height: Sp.x4),
+                  _Card(child: _Tracker(status: o.status)),
+                  if (o.items.isNotEmpty) ...[
+                    const SizedBox(height: Sp.x4),
+                    _Card(
+                      title: 'Items',
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < o.items.length; i++) ...[
+                            if (i > 0) const Divider(height: Sp.x5),
+                            _ItemRow(item: o.items[i]),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: Sp.x4),
                   _Card(
-                    title: 'Items',
                     child: Column(
                       children: [
-                        for (var i = 0; i < o.items.length; i++) ...[
-                          if (i > 0) const Divider(height: Sp.x5),
-                          _ItemRow(item: o.items[i]),
-                        ],
+                        _Info(
+                          icon: Icons.payments_outlined,
+                          label: 'Payment',
+                          value: o.payment.isEmpty ? 'Not recorded' : o.payment,
+                        ),
+                        const Divider(height: Sp.x5),
+                        _Info(
+                          icon: Icons.location_on_outlined,
+                          label: 'Delivery address',
+                          value: o.address.isEmpty
+                              ? 'No address on file'
+                              : o.address,
+                        ),
+                        const Divider(height: Sp.x5),
+                        _Info(
+                          icon: Icons.local_shipping_outlined,
+                          label: 'Tracking number',
+                          value: o.tracking,
+                          onCopy: () {
+                            Clipboard.setData(ClipboardData(text: o.tracking));
+                            toast(context, 'Tracking number copied');
+                          },
+                        ),
                       ],
                     ),
                   ),
-                ],
-                const SizedBox(height: Sp.x4),
-                _Card(
-                  child: Column(
-                    children: [
-                      _Info(
-                        icon: Icons.payments_outlined,
-                        label: 'Payment',
-                        value: o.payment.isEmpty ? 'Not recorded' : o.payment,
-                      ),
-                      const Divider(height: Sp.x5),
-                      _Info(
-                        icon: Icons.location_on_outlined,
-                        label: 'Delivery address',
-                        value: o.address.isEmpty
-                            ? 'No address on file'
-                            : o.address,
-                      ),
-                      const Divider(height: Sp.x5),
-                      _Info(
-                        icon: Icons.local_shipping_outlined,
-                        label: 'Tracking number',
-                        value: o.tracking,
-                        onCopy: () {
-                          Clipboard.setData(ClipboardData(text: o.tracking));
-                          toast(context, 'Tracking number copied');
-                        },
-                      ),
-                    ],
+                  const SizedBox(height: Sp.x4),
+                  _Card(
+                    title: 'Order summary',
+                    child: _Summary(order: o),
                   ),
-                ),
-                const SizedBox(height: Sp.x4),
-                _Card(
-                  title: 'Order summary',
-                  child: _Summary(order: o),
-                ),
-                const SizedBox(height: Sp.x4),
-                _Card(
-                  title: 'Need help?',
-                  child: Column(
-                    children: [
-                      for (final h in const [
-                        (Icons.report_gmailerrorred_outlined, 'Order issues'),
-                        (Icons.local_shipping_outlined, 'Delivery info'),
-                        (Icons.assignment_return_outlined, 'Returns'),
-                      ])
-                        _HelpRow(
-                          icon: h.$1,
-                          label: h.$2,
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute(builder: (_) => const HelpPage()),
+                  const SizedBox(height: Sp.x4),
+                  _Card(
+                    title: 'Need help?',
+                    child: Column(
+                      children: [
+                        for (final h in const [
+                          (Icons.report_gmailerrorred_outlined, 'Order issues'),
+                          (Icons.local_shipping_outlined, 'Delivery info'),
+                          (Icons.assignment_return_outlined, 'Returns'),
+                        ])
+                          _HelpRow(
+                            icon: h.$1,
+                            label: h.$2,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const HelpPage(),
+                              ),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                  if (o.items.isNotEmpty &&
+                      o.status != OrderStatus.processing) ...[
+                    const SizedBox(height: Sp.x5),
+                    PrimaryButton(
+                      label: 'Buy again',
+                      icon: Icons.replay_rounded,
+                      width: double.infinity,
+                      onTap: () {
+                        final n = app.reorder(o);
+                        toast(
+                          context,
+                          '$n item${n == 1 ? '' : 's'} added to your cart',
+                        );
+                      },
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ],
@@ -128,7 +152,7 @@ class _Card extends StatelessWidget {
           if (title != null) ...[
             Text(
               title!,
-              style: urbanist(17, weight: FontWeight.w800, color: kInk),
+              style: urbanist(17, weight: FontWeight.w700, color: kInk),
             ),
             const SizedBox(height: Sp.x3),
           ],
@@ -166,7 +190,7 @@ class _HeaderCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: urbanist(
                         20,
-                        weight: FontWeight.w800,
+                        weight: FontWeight.w700,
                         color: kInk,
                         tabular: true,
                       ),
@@ -188,7 +212,7 @@ class _HeaderCard extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
+                  color: color.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(Rd.pill),
                 ),
                 child: Row(
@@ -211,18 +235,13 @@ class _HeaderCard extends StatelessWidget {
             decoration: BoxDecoration(
               color: kSurfaceMuted,
               borderRadius: BorderRadius.circular(Rd.lg),
-              border: Border.all(color: kBorder),
             ),
             child: Row(
               children: [
                 Expanded(child: _Fact('Order date', o.date)),
                 if (o.estimatedDelivery.isNotEmpty)
                   Expanded(
-                    child: _Fact(
-                      'Estimated delivery',
-                      o.estimatedDelivery,
-                      color: kBuyGreen,
-                    ),
+                    child: _Fact('Estimated delivery', o.estimatedDelivery),
                   ),
               ],
             ),
@@ -234,10 +253,9 @@ class _HeaderCard extends StatelessWidget {
 }
 
 class _Fact extends StatelessWidget {
-  const _Fact(this.k, this.v, {this.color = kInk});
+  const _Fact(this.k, this.v);
   final String k;
   final String v;
-  final Color color;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -247,7 +265,7 @@ class _Fact extends StatelessWidget {
       const SizedBox(height: 2),
       Text(
         v,
-        style: dm(14, weight: FontWeight.w700, color: color, tabular: true),
+        style: dm(14, weight: FontWeight.w600, color: kInk, tabular: true),
       ),
     ],
   );
@@ -322,8 +340,8 @@ class _Tracker extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: dm(
                     12,
-                    weight: i < done ? FontWeight.w700 : FontWeight.w500,
-                    color: i < done ? kBuyGreen : kSubtle,
+                    weight: i < done ? FontWeight.w600 : FontWeight.w500,
+                    color: i < done ? kInk : kSubtle,
                   ),
                 ),
               ],
@@ -374,7 +392,7 @@ class _ItemRow extends StatelessWidget {
           width: 60,
           height: 60,
           decoration: BoxDecoration(
-            color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.45),
+            color: p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(Rd.md),
           ),
           child: ProductImage.of(p),
@@ -388,11 +406,11 @@ class _ItemRow extends StatelessWidget {
                 p.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: dm(14, weight: FontWeight.w700, color: kInk),
+                style: dm(14, weight: FontWeight.w600, color: kInk),
               ),
               const SizedBox(height: 2),
               Text(
-                '${moneyCompact(p.price)} × ${item.qty}',
+                '${moneyCompact(p.price)} × ${item.qty} ${p.unit}',
                 style: dm(12, color: kMuted, tabular: true),
               ),
             ],
@@ -401,7 +419,7 @@ class _ItemRow extends StatelessWidget {
         const SizedBox(width: Sp.x2),
         Text(
           money(p.price * item.qty),
-          style: dm(14, weight: FontWeight.w800, color: kInk, tabular: true),
+          style: dm(14, weight: FontWeight.w700, color: kInk, tabular: true),
         ),
       ],
     );
@@ -442,7 +460,7 @@ class _Info extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               value,
-              style: dm(14, weight: FontWeight.w700, color: kInk),
+              style: dm(14, weight: FontWeight.w600, color: kInk),
             ),
           ],
         ),
@@ -469,11 +487,11 @@ class _Summary extends StatelessWidget {
         if (o.items.isNotEmpty) ...[
           _Line('Subtotal', money(o.subtotal)),
           if (o.discount > 0)
-            _Line('Discount', '-${money(o.discount)}', color: kBuyGreen),
+            _Line('Discount', '-${money(o.discount)}', color: kGreen),
           _Line(
             'Delivery',
             o.delivery == 0 ? 'Free' : money(o.delivery),
-            color: o.delivery == 0 ? kBuyGreen : kInk,
+            color: o.delivery == 0 ? kGreen : kInk,
           ),
         ] else
           _Line('Items', '${o.quantity}'),
@@ -484,25 +502,17 @@ class _Summary extends StatelessWidget {
             vertical: Sp.x3,
           ),
           decoration: BoxDecoration(
-            color: kSoftGreen.withValues(alpha: 0.6),
+            color: kSurfaceMuted,
             borderRadius: BorderRadius.circular(Rd.lg),
           ),
           child: Row(
             children: [
               Text(
                 'Total',
-                style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
+                style: dm(14, weight: FontWeight.w600, color: kInk),
               ),
               const Spacer(),
-              Text(
-                money(o.total),
-                style: urbanist(
-                  22,
-                  weight: FontWeight.w800,
-                  color: kBuyGreen,
-                  tabular: true,
-                ),
-              ),
+              Text(money(o.total), style: AppText.price(22, color: kInk)),
             ],
           ),
         ),
@@ -526,7 +536,7 @@ class _Line extends StatelessWidget {
         Text(k, style: dm(14, color: kMuted)),
         Text(
           v,
-          style: dm(14, weight: FontWeight.w700, color: color, tabular: true),
+          style: dm(14, weight: FontWeight.w600, color: color, tabular: true),
         ),
       ],
     ),

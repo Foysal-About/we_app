@@ -45,12 +45,12 @@ const double appFontScale = 1.0;
 /// Elevation presets — crisp, layered ambient shadows.
 abstract final class Elev {
   static const card = [
-    BoxShadow(color: Color(0x0A0B1F12), blurRadius: 16, offset: Offset(0, 4)),
-    BoxShadow(color: Color(0x050B1F12), blurRadius: 4, offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x0A16161A), blurRadius: 18, offset: Offset(0, 6)),
+    BoxShadow(color: Color(0x0516161A), blurRadius: 3, offset: Offset(0, 1)),
   ];
   static const raised = [
-    BoxShadow(color: Color(0x160B1F12), blurRadius: 28, offset: Offset(0, 10)),
-    BoxShadow(color: Color(0x080B1F12), blurRadius: 6, offset: Offset(0, 2)),
+    BoxShadow(color: Color(0x1416161A), blurRadius: 32, offset: Offset(0, 12)),
+    BoxShadow(color: Color(0x0816161A), blurRadius: 6, offset: Offset(0, 2)),
   ];
 }
 

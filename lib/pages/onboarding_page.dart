@@ -18,24 +18,24 @@ class _OnboardingPageState extends State<OnboardingPage> {
   static const _slides = [
     _Slide(
       kind: _Art.catalog,
-      eyebrow: '01 · VERIFIED MATERIALS',
-      title: 'Quality cement\nand bricks',
+      eyebrow: 'Genuine materials',
+      title: 'Everything your\nsite needs',
       body:
-          'Browse trusted Tiger Cement, Tiger Concrete and SJIL products in one streamlined catalog.',
+          'Tiger Cement, Tiger Concrete bricks and pavers, and SJIL geosynthetics — straight from the manufacturer.',
     ),
     _Slide(
       kind: _Art.order,
-      eyebrow: '02 · FAST CHECKOUT',
+      eyebrow: 'Simple checkout',
       title: 'Order in\na few taps',
       body:
-          'Add to cart, apply a promo code and pay your way — card, mobile wallet, cash or bank.',
+          'Add bags or pieces to your cart, apply a promo code and pay by card, bKash, bank or cash on delivery.',
     ),
     _Slide(
       kind: _Art.track,
-      eyebrow: '03 · LIVE UPDATES',
+      eyebrow: 'Site delivery',
       title: 'Track every\ndelivery',
       body:
-          'Follow each order from confirmation to your site or doorstep, all inside My Orders.',
+          'Follow each order from confirmation to your site gate, with an estimated date for every truck.',
     ),
   ];
 
@@ -80,7 +80,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
               controller: _controller,
               itemCount: _slides.length,
               onPageChanged: (i) => setState(() => _page = i),
-              itemBuilder: (_, i) => _SlideView(slide: _slides[i]),
+              itemBuilder: (_, i) => _SlideView(
+                slide: _slides[i],
+                step: '0${i + 1} / 0${_slides.length}',
+              ),
             ),
           ),
           Padding(
@@ -140,8 +143,9 @@ class _Slide {
 }
 
 class _SlideView extends StatelessWidget {
-  const _SlideView({required this.slide});
+  const _SlideView({required this.slide, required this.step});
   final _Slide slide;
+  final String step;
 
   @override
   Widget build(BuildContext context) {
@@ -160,31 +164,34 @@ class _SlideView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Sp.x3,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: kSoftGreen,
-                      borderRadius: BorderRadius.circular(Rd.pill),
-                    ),
-                    child: Text(
-                      slide.eyebrow,
-                      style: dm(
-                        11,
-                        weight: FontWeight.w800,
-                        color: kBuyGreen,
-                        spacing: 0.6,
-                      ),
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '$step   ',
+                          style: dm(
+                            13,
+                            weight: FontWeight.w600,
+                            color: kSubtle,
+                          ),
+                        ),
+                        TextSpan(
+                          text: slide.eyebrow,
+                          style: dm(
+                            13,
+                            weight: FontWeight.w600,
+                            color: kBrandGreen,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: Sp.x3),
                   Text(
                     slide.title,
                     style: urbanist(
-                      30,
-                      weight: FontWeight.w800,
+                      32,
+                      weight: FontWeight.w700,
                       height: 1.12,
                       color: kInk,
                     ),
@@ -289,53 +296,52 @@ class _IllustrationState extends State<_Illustration>
     );
   }
 
+  Widget _product(String asset, Color tint, double size) => Container(
+    width: size,
+    height: size,
+    padding: EdgeInsets.all(size * 0.12),
+    decoration: BoxDecoration(
+      color: kSurface,
+      borderRadius: BorderRadius.circular(Rd.xxl),
+      border: Border.all(color: kBorder),
+      boxShadow: Elev.raised,
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(Rd.xl),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(Sp.x2),
+        child: ProductImage(asset, background: kSurface),
+      ),
+    ),
+  );
+
   Widget _catalog() => Stack(
     alignment: Alignment.center,
     children: [
-      Container(
-        width: 260,
-        height: 260,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [
-              kBrandGreen.withValues(alpha: 0.12),
-              kBrandGreen.withValues(alpha: 0.02),
-            ],
-          ),
-          border: Border.all(color: kBrandGreen.withValues(alpha: 0.12)),
-        ),
-      ),
-      _float(
-        0,
-        SurfaceCard(
-          radius: Rd.xxl,
-          padding: const EdgeInsets.all(Sp.x6),
-          child: _badge(Icons.domain_rounded, kBrandGreen, size: 104),
-        ),
-      ),
       Positioned(
-        top: 28,
         left: 0,
+        top: 40,
         child: _float(
-          0.3,
-          _chip(Icons.verified_rounded, 'Trusted', kBrandGreen),
+          0.35,
+          _product('assets/images/product_brick_3hole.png', kPeach, 116),
         ),
       ),
       Positioned(
-        top: 88,
         right: 0,
-        child: _float(0.6, _chip(Icons.layers_rounded, 'Cement', kAccent)),
+        bottom: 36,
+        child: _float(
+          0.7,
+          _product('assets/images/product_geobag.png', kMint, 116),
+        ),
       ),
+      _float(0, _product('assets/images/product_opc.png', kBeige, 172)),
       Positioned(
-        bottom: 40,
-        left: 8,
-        child: _float(0.15, _chip(Icons.grid_view_rounded, 'Bricks', kBrown)),
-      ),
-      Positioned(
-        bottom: 16,
-        right: 22,
-        child: _float(0.8, _chip(Icons.foundation_rounded, 'Blocks', kInk)),
+        top: 8,
+        right: 12,
+        child: _float(0.5, _chip(Icons.verified_rounded, 'Genuine', kGreen)),
       ),
     ],
   );

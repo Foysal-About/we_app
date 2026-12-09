@@ -5,7 +5,6 @@ import '../core/app_state.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 import '../widgets/sheets.dart';
-import '../widgets/watermarks.dart';
 import 'forgot_password_page.dart';
 import 'help_page.dart';
 import 'orders_page.dart';
@@ -24,7 +23,6 @@ class _AuthPageState extends State<AuthPage>
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  final _scroll = ScrollController();
   final _ctaKey = GlobalKey();
 
   late final AnimationController _entrance;
@@ -32,7 +30,6 @@ class _AuthPageState extends State<AuthPage>
   bool _isLogin = true;
   bool _hide = true;
   String _lang = 'EN';
-  double _scrollOffset = 0;
 
   @override
   void initState() {
@@ -41,17 +38,11 @@ class _AuthPageState extends State<AuthPage>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     )..forward();
-    _scroll.addListener(() {
-      if (_scroll.offset != _scrollOffset) {
-        setState(() => _scrollOffset = _scroll.offset);
-      }
-    });
   }
 
   @override
   void dispose() {
     _entrance.dispose();
-    _scroll.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -206,347 +197,285 @@ class _AuthPageState extends State<AuthPage>
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
-    final watermarkFade = (1.0 - (_scrollOffset / 80.0)).clamp(0.0, 1.0);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       resizeToAvoidBottomInset: true,
-      body: Stack(
-        children: [
-          Positioned.fill(child: const ColoredBox(color: Colors.white)),
-          Positioned(
-            top: 0,
-            right: 0,
-            child: CornerDiamondsWatermark(
-              color: kBrandGreen,
-              opacity: 0.10 * watermarkFade,
-              size: 190,
-            ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final maxH = constraints.maxHeight;
-              final compact = maxH < 720;
-              final topGap = (maxH - 640).clamp(44.0, 160.0);
-              final logoGap = compact ? 28.0 : 46.0;
-              final rowGap = compact ? 14.0 : 18.0;
+      body: ContentWidth(
+        maxWidth: 480,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxH = constraints.maxHeight;
+            final compact = maxH < 720;
+            final topGap = (maxH - 640).clamp(44.0, 160.0);
+            final logoGap = compact ? 28.0 : 46.0;
+            final rowGap = compact ? 14.0 : 18.0;
 
-              return SingleChildScrollView(
-                controller: _scroll,
-                keyboardDismissBehavior:
-                    ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.fromLTRB(
-                  Sp.x6,
-                  pad.top + Sp.x3,
-                  Sp.x6,
-                  pad.bottom + Sp.x4,
+            return SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                Sp.page,
+                pad.top + Sp.x3,
+                Sp.page,
+                pad.bottom + Sp.x4,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: maxH - pad.top - pad.bottom - Sp.x3 - Sp.x4,
                 ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    minHeight: maxH - pad.top - pad.bottom - Sp.x3 - Sp.x4,
-                  ),
-                  child: IntrinsicHeight(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            if (!_isLogin)
-                              CircleBackButton(
-                                onTap: () => setState(() => _isLogin = true),
-                              )
-                            else
-                              const SizedBox(height: 38),
-                            const Spacer(),
-                            _LanguagePill(
-                              code: _lang,
-                              onTap: _openLanguageSheet,
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: topGap * 0.45),
-                        _rise(0, const WeLogo(width: 82)),
-                        SizedBox(height: logoGap),
-                        _rise(
-                          1,
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 200),
-                            child: Column(
-                              key: ValueKey(_isLogin),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _isLogin
-                                      ? 'Welcome back'
-                                      : 'Create your account',
-                                  style: AppText.formTitle(kInk),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  _isLogin
-                                      ? 'Sign in to order cement, bricks & geosynthetics.'
-                                      : 'Set up your WE supply account in a minute.',
-                                  style: AppText.body(kMuted),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: compact ? 20 : 28),
-                        if (!_isLogin) ...[
-                          _LoginField(
-                            controller: _name,
-                            hint: 'Full name',
-                            icon: Icons.person_outline_rounded,
-                            action: TextInputAction.next,
-                            onFocus: _ensureCtaVisible,
-                          ),
-                          SizedBox(height: rowGap),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          if (!_isLogin)
+                            CircleBackButton(
+                              onTap: () => setState(() => _isLogin = true),
+                            )
+                          else
+                            const SizedBox(height: 38),
+                          const Spacer(),
+                          _LanguagePill(code: _lang, onTap: _openLanguageSheet),
                         ],
-                        _rise(
-                          2,
-                          _LoginField(
-                            controller: _email,
-                            hint: 'Email or phone number',
-                            icon: Icons.mail_outline_rounded,
-                            keyboard: TextInputType.emailAddress,
-                            action: TextInputAction.next,
-                            onFocus: _ensureCtaVisible,
+                      ),
+                      SizedBox(height: topGap * 0.45),
+                      _rise(0, const WeLogo(width: 82)),
+                      SizedBox(height: logoGap),
+                      _rise(
+                        1,
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: Column(
+                            key: ValueKey(_isLogin),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isLogin
+                                    ? 'Welcome back'
+                                    : 'Create your account',
+                                style: AppText.formTitle(kInk),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                _isLogin
+                                    ? 'Sign in to order cement, bricks & geosynthetics.'
+                                    : 'Set up your WE supply account in a minute.',
+                                style: AppText.body(kMuted),
+                              ),
+                            ],
                           ),
+                        ),
+                      ),
+                      SizedBox(height: compact ? 20 : 28),
+                      if (!_isLogin) ...[
+                        _LoginField(
+                          controller: _name,
+                          hint: 'Full name',
+                          icon: Icons.person_outline_rounded,
+                          action: TextInputAction.next,
+                          onFocus: _ensureCtaVisible,
                         ),
                         SizedBox(height: rowGap),
-                        _rise(
-                          3,
-                          _LoginField(
-                            controller: _password,
-                            hint: 'Password',
-                            icon: Icons.lock_outline_rounded,
-                            obscure: _hide,
-                            action: _isLogin
-                                ? TextInputAction.done
-                                : TextInputAction.next,
-                            onFocus: _ensureCtaVisible,
-                            onSubmitted: _isLogin ? (_) => _submit() : null,
-                            suffix: IconButton(
-                              tooltip: _hide
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              onPressed: () => setState(() => _hide = !_hide),
-                              icon: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 180),
-                                child: Icon(
-                                  _hide
-                                      ? Icons.visibility_off_outlined
-                                      : Icons.visibility_outlined,
-                                  key: ValueKey(_hide),
-                                  size: 20,
-                                  color: kMuted,
-                                ),
+                      ],
+                      _rise(
+                        2,
+                        _LoginField(
+                          controller: _email,
+                          hint: 'Email or phone number',
+                          icon: Icons.mail_outline_rounded,
+                          keyboard: TextInputType.emailAddress,
+                          action: TextInputAction.next,
+                          onFocus: _ensureCtaVisible,
+                        ),
+                      ),
+                      SizedBox(height: rowGap),
+                      _rise(
+                        3,
+                        _LoginField(
+                          controller: _password,
+                          hint: 'Password',
+                          icon: Icons.lock_outline_rounded,
+                          obscure: _hide,
+                          action: _isLogin
+                              ? TextInputAction.done
+                              : TextInputAction.next,
+                          onFocus: _ensureCtaVisible,
+                          onSubmitted: _isLogin ? (_) => _submit() : null,
+                          suffix: IconButton(
+                            tooltip: _hide ? 'Show password' : 'Hide password',
+                            onPressed: () => setState(() => _hide = !_hide),
+                            icon: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: Icon(
+                                _hide
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                key: ValueKey(_hide),
+                                size: 20,
+                                color: kMuted,
                               ),
                             ),
                           ),
                         ),
-                        if (!_isLogin) ...[
-                          SizedBox(height: rowGap),
-                          _LoginField(
-                            controller: _confirm,
-                            hint: 'Confirm password',
-                            icon: Icons.lock_reset_outlined,
-                            obscure: _hide,
-                            action: TextInputAction.done,
-                            onFocus: _ensureCtaVisible,
-                            onSubmitted: (_) => _submit(),
-                          ),
-                        ],
-                        SizedBox(height: compact ? 20 : 26),
-                        _rise(
-                          4,
-                          Container(
-                            key: _ctaKey,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Tappable(
-                                    pressedScale: 0.95,
-                                    onTap: _submit,
+                      ),
+                      if (!_isLogin) ...[
+                        SizedBox(height: rowGap),
+                        _LoginField(
+                          controller: _confirm,
+                          hint: 'Confirm password',
+                          icon: Icons.lock_reset_outlined,
+                          obscure: _hide,
+                          action: TextInputAction.done,
+                          onFocus: _ensureCtaVisible,
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ],
+                      SizedBox(height: compact ? 20 : 26),
+                      _rise(
+                        4,
+                        Container(
+                          key: _ctaKey,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: PrimaryButton(
+                                  label: _isLogin ? 'Login' : 'Create account',
+                                  onTap: _submit,
+                                ),
+                              ),
+                              if (_isLogin) ...[
+                                const SizedBox(width: Sp.x3),
+                                Tappable(
+                                  pressedScale: 0.90,
+                                  onTap: _biometricSignIn,
+                                  child: Semantics(
+                                    button: true,
+                                    label: 'Biometric sign in',
                                     child: Container(
-                                      height: 48,
+                                      width: 52,
+                                      height: 52,
                                       alignment: Alignment.center,
                                       decoration: BoxDecoration(
-                                        gradient: const LinearGradient(
-                                          colors: [kDarkGreen, kBrandGreen],
-                                        ),
-                                        borderRadius: BorderRadius.circular(
-                                          Rd.md,
-                                        ),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: kBrandGreen.withValues(
-                                              alpha: 0.26,
-                                            ),
-                                            blurRadius: 14,
-                                            offset: const Offset(0, 6),
-                                          ),
-                                        ],
+                                        color: kSurface,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: kBorder),
+                                        boxShadow: Elev.card,
                                       ),
-                                      child: Text(
-                                        _isLogin ? 'Login' : 'Create account',
-                                        style: dm(
-                                          15,
-                                          weight: FontWeight.w700,
-                                          color: Colors.white,
-                                          spacing: -0.2,
-                                        ),
+                                      child: const Icon(
+                                        Icons.fingerprint_rounded,
+                                        size: 26,
+                                        color: kInk,
                                       ),
                                     ),
                                   ),
                                 ),
-                                if (_isLogin) ...[
-                                  const SizedBox(width: 11),
-                                  Tappable(
-                                    pressedScale: 0.90,
-                                    onTap: _biometricSignIn,
-                                    child: Semantics(
-                                      button: true,
-                                      label: 'Biometric sign in',
-                                      child: Container(
-                                        width: 71,
-                                        height: 48,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: kSurfaceMuted,
-                                          borderRadius: BorderRadius.circular(
-                                            Rd.md,
-                                          ),
-                                          border: Border.all(color: kBorder),
-                                        ),
-                                        child: const Icon(
-                                          Icons.fingerprint_rounded,
-                                          size: 24,
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Sp.x4),
+                      _rise(
+                        5,
+                        Row(
+                          children: [
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: _isLogin
+                                  ? _openSignUpOptions
+                                  : () => setState(() => _isLogin = true),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: Sp.x1,
+                                ),
+                                child: Text.rich(
+                                  TextSpan(
+                                    children: [
+                                      TextSpan(
+                                        text: _isLogin
+                                            ? 'New here? '
+                                            : 'Already registered? ',
+                                        style: dm(13, color: kMuted),
+                                      ),
+                                      TextSpan(
+                                        text: _isLogin ? 'Sign Up' : 'Log In',
+                                        style: dm(
+                                          13,
+                                          weight: FontWeight.w700,
                                           color: kBrandGreen,
                                         ),
                                       ),
-                                    ),
+                                    ],
                                   ),
-                                ],
-                              ],
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
-                        const SizedBox(height: Sp.x4),
-                        _rise(
-                          5,
-                          Row(
-                            children: [
+                            const Spacer(),
+                            if (_isLogin)
                               GestureDetector(
                                 behavior: HitTestBehavior.opaque,
-                                onTap: _isLogin
-                                    ? _openSignUpOptions
-                                    : () => setState(() => _isLogin = true),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const ForgotPasswordPage(),
+                                  ),
+                                ),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: Sp.x1,
                                   ),
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: _isLogin
-                                              ? 'New here? '
-                                              : 'Already registered? ',
-                                          style: dm(13, color: kMuted),
-                                        ),
-                                        TextSpan(
-                                          text: _isLogin ? 'Sign Up' : 'Log In',
-                                          style:
-                                              dm(
-                                                13,
-                                                weight: FontWeight.w700,
-                                                color: kBrandGreen,
-                                              ).copyWith(
-                                                decoration:
-                                                    TextDecoration.underline,
-                                                decorationColor: kBrandGreen,
-                                              ),
-                                        ),
-                                      ],
+                                  child: Text(
+                                    'Forgot Password?',
+                                    style: dm(
+                                      13,
+                                      weight: FontWeight.w600,
+                                      color: kInk,
                                     ),
                                   ),
                                 ),
                               ),
-                              const Spacer(),
-                              if (_isLogin)
-                                GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () => Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          const ForgotPasswordPage(),
-                                    ),
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: Sp.x1,
-                                    ),
-                                    child: Text(
-                                      'Forgot Password?',
-                                      style:
-                                          dm(
-                                            13,
-                                            weight: FontWeight.w500,
-                                            color: kMuted,
-                                          ).copyWith(
-                                            decoration:
-                                                TextDecoration.underline,
-                                            decorationColor: kMuted,
-                                          ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                          ],
                         ),
-                        const Spacer(),
-                        const SizedBox(height: Sp.x6),
-                        _rise(
-                          6,
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              _UtilityShortcut(
-                                icon: Icons.local_shipping_outlined,
-                                label: 'Track Order',
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const OrdersPage(),
-                                  ),
+                      ),
+                      const Spacer(),
+                      const SizedBox(height: Sp.x6),
+                      _rise(
+                        6,
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _UtilityShortcut(
+                              icon: Icons.local_shipping_outlined,
+                              label: 'Track Order',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const OrdersPage(),
                                 ),
                               ),
-                              _UtilityShortcut(
-                                icon: Icons.headset_mic_outlined,
-                                label: 'Support',
-                                onTap: () => Navigator.of(context).push(
-                                  MaterialPageRoute(
-                                    builder: (_) => const HelpPage(),
-                                  ),
+                            ),
+                            _UtilityShortcut(
+                              icon: Icons.headset_mic_outlined,
+                              label: 'Support',
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const HelpPage(),
                                 ),
                               ),
-                              _UtilityShortcut(
-                                icon: Icons.local_offer_outlined,
-                                label: 'Offers',
-                                onTap: _openOffersSheet,
-                              ),
-                            ],
-                          ),
+                            ),
+                            _UtilityShortcut(
+                              icon: Icons.local_offer_outlined,
+                              label: 'Offers',
+                              onTap: _openOffersSheet,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
-              );
-            },
-          ),
-        ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -559,55 +488,33 @@ class _LanguagePill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(14);
     return Tappable(
       pressedScale: 0.94,
       onTap: onTap,
       child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
         decoration: BoxDecoration(
-          borderRadius: radius,
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x140B1F12),
-              blurRadius: 6,
-              offset: Offset(0, 2),
+          color: kSurface,
+          borderRadius: BorderRadius.circular(Rd.pill),
+          border: Border.all(color: kBorder),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language_rounded, size: 15, color: kMuted),
+            const SizedBox(width: 6),
+            Text(
+              code,
+              style: dm(13, weight: FontWeight.w600, color: kInk),
             ),
           ],
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Colors.white, kBorder.withValues(alpha: 0.9)],
-          ),
-        ),
-        padding: const EdgeInsets.all(1),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Colors.white, kCanvas],
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.language_rounded, size: 15, color: kBrandGreen),
-              const SizedBox(width: 6),
-              Text(
-                code,
-                style: dm(14, weight: FontWeight.w500, color: kInk),
-              ),
-            ],
-          ),
         ),
       ),
     );
   }
 }
 
-/// 54px height, 10px radius tactile login field with animated focus border,
+/// 56px height, 16px radius tactile login field with animated focus border,
 /// spring-scaling leading icon (1.0 -> 1.12), animated placeholder, and
 /// tap-anywhere focus support.
 class _LoginField extends StatefulWidget {
@@ -677,11 +584,12 @@ class _LoginFieldState extends State<_LoginField> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOutCubic,
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
-          color: _focused ? Colors.white : kCanvas.withValues(alpha: 0.65),
-          borderRadius: BorderRadius.circular(10),
+          color: kSurface,
+          borderRadius: BorderRadius.circular(Rd.lg),
+          boxShadow: _focused ? null : Elev.card,
           border: Border.all(
             color: _focused ? kBrandGreen : kBorder,
             width: _focused ? 1.5 : 1.0,
@@ -772,10 +680,10 @@ class _UtilityShortcut extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               decoration: BoxDecoration(
-                color: kCanvas,
+                color: kSurface,
                 shape: BoxShape.circle,
                 border: Border.all(color: kBorder),
               ),

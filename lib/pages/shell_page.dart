@@ -73,19 +73,7 @@ class _ShellPageState extends State<ShellPage>
         extendBody: true,
         bottomNavigationBar: WeBottomBar(
           index: index,
-          onChanged: (i) {
-            if (i == 1) {
-              // Second tap closes search.
-              if (searchFocused.value) {
-                FocusManager.instance.primaryFocus?.unfocus();
-              } else {
-                shellIndex.value = 0;
-                searchRequest.value++;
-              }
-            } else {
-              shellIndex.value = i;
-            }
-          },
+          onChanged: (i) => shellIndex.value = i,
         ),
         body: FadeTransition(
           opacity: _fade,

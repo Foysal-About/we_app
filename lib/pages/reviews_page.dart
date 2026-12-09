@@ -5,6 +5,80 @@ import '../core/models.dart';
 import '../core/theme.dart';
 import '../widgets/common.dart';
 
+/// A review from another customer (demo data, shown next to the user's own).
+class CustomerReview {
+  const CustomerReview(this.name, this.review);
+  final String name;
+  final Review review;
+}
+
+const customerReviews = [
+  CustomerReview(
+    'Tanvir H.',
+    Review(
+      productId: 'opc',
+      rating: 5,
+      text:
+          'Used it for the roof slab of our 4-storey building. Sets fast and the finish is excellent.',
+      date: '02-12-2026',
+    ),
+  ),
+  CustomerReview(
+    'Nusrat J.',
+    Review(
+      productId: 'opc',
+      rating: 4,
+      text: 'Consistent quality across 60 bags. Delivery came a day early.',
+      date: '18-11-2026',
+    ),
+  ),
+  CustomerReview(
+    'Arif Construction',
+    Review(
+      productId: 'ppc',
+      rating: 5,
+      text: 'Our go-to for plaster and brickwork. Good workability, no lumps.',
+      date: '27-11-2026',
+    ),
+  ),
+  CustomerReview(
+    'Sabbir R.',
+    Review(
+      productId: 'brick3',
+      rating: 4,
+      text: 'Uniform size, very few broken pieces in a 3,000 brick order.',
+      date: '09-11-2026',
+    ),
+  ),
+  CustomerReview(
+    'Mehedi K.',
+    Review(
+      productId: 'geobag',
+      rating: 5,
+      text: 'Held up well through the monsoon on our riverbank project.',
+      date: '30-10-2026',
+    ),
+  ),
+  CustomerReview(
+    'Farhana S.',
+    Review(
+      productId: 'paver_zigzag',
+      rating: 5,
+      text: 'Laid our parking yard with these. Interlock is tight and even.',
+      date: '14-11-2026',
+    ),
+  ),
+  CustomerReview(
+    'Rashed A.',
+    Review(
+      productId: 'geosheet_200',
+      rating: 4,
+      text: 'Good separation layer under the road base. Easy to cut and lay.',
+      date: '21-10-2026',
+    ),
+  ),
+];
+
 class ReviewsPage extends StatelessWidget {
   const ReviewsPage({super.key});
 
@@ -27,15 +101,37 @@ class ReviewsPage extends StatelessWidget {
                       builder: (ctx) {
                         final inset = GlassTopInset.of(ctx);
                         if (reviews.isEmpty) {
-                          return Padding(
-                            padding: EdgeInsets.only(top: inset),
-                            child: const EmptyHero(
-                              icon: Icons.rate_review_outlined,
-                              title: 'No reviews yet',
-                              message:
-                                  'Share feedback on cement, bricks or geosynthetics you ordered.',
-                              iconColor: kWarning,
+                          return ListView(
+                            padding: EdgeInsets.fromLTRB(
+                              Sp.page,
+                              inset + Sp.x2,
+                              Sp.page,
+                              barBottom + 96,
                             ),
+                            children: [
+                              const FormSectionHeader(
+                                title: 'No reviews yet',
+                                subtitle:
+                                    'Share feedback on cement, bricks or geosynthetics you ordered.',
+                              ),
+                              Text(
+                                'What customers say',
+                                style: urbanist(
+                                  18,
+                                  weight: FontWeight.w700,
+                                  color: kInk,
+                                ),
+                              ),
+                              const SizedBox(height: Sp.x3),
+                              for (final c in customerReviews)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: Sp.x3),
+                                  child: _ReviewCard(
+                                    review: c.review,
+                                    author: c.name,
+                                  ),
+                                ),
+                            ],
                           );
                         }
                         return ListView(
@@ -57,7 +153,7 @@ class ReviewsPage extends StatelessWidget {
                               'Your reviews',
                               style: urbanist(
                                 18,
-                                weight: FontWeight.w800,
+                                weight: FontWeight.w700,
                                 color: kInk,
                               ),
                             ),
@@ -76,8 +172,8 @@ class ReviewsPage extends StatelessWidget {
                       right: Sp.x4,
                       bottom: barBottom,
                       child: GlassPanel(
-                        radius: Rd.xl,
-                        opacity: 0.9,
+                        radius: Rd.xxl,
+                        opacity: 0.82,
                         child: Padding(
                           padding: const EdgeInsets.all(Sp.x3),
                           child: PrimaryButton(
@@ -282,15 +378,16 @@ class _Summary extends StatelessWidget {
 }
 
 class _ReviewCard extends StatelessWidget {
-  const _ReviewCard({required this.review});
+  const _ReviewCard({required this.review, this.author});
   final Review review;
+  final String? author;
 
   @override
   Widget build(BuildContext context) {
     final p = productById(review.productId);
     return SurfaceCard(
       padding: const EdgeInsets.all(Sp.x4),
-      radius: Rd.lg,
+      radius: Rd.xl,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -317,10 +414,25 @@ class _ReviewCard extends StatelessWidget {
                       p.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: dm(14, weight: FontWeight.w700, color: kInk),
+                      style: dm(14, weight: FontWeight.w600, color: kInk),
                     ),
                     const SizedBox(height: 2),
-                    StarRating(value: review.rating, size: 16),
+                    Row(
+                      children: [
+                        StarRating(value: review.rating, size: 14),
+                        if (author != null) ...[
+                          const SizedBox(width: Sp.x2),
+                          Flexible(
+                            child: Text(
+                              author!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: dm(12, color: kMuted),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -329,7 +441,7 @@ class _ReviewCard extends StatelessWidget {
           ),
           if (review.text.isNotEmpty) ...[
             const SizedBox(height: Sp.x3),
-            Text(review.text, style: dm(14, color: kInk, height: 1.4)),
+            Text(review.text, style: dm(14, color: kMuted, height: 1.45)),
           ],
         ],
       ),

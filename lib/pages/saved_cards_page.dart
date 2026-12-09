@@ -33,22 +33,25 @@ class SavedCardsPage extends StatelessWidget {
                         iconColor: kFacebook,
                       ),
                     )
-                  : ListView(
-                      padding: EdgeInsets.fromLTRB(
-                        Sp.page,
-                        PageHeader.heightOf(context) + Sp.x2,
-                        Sp.page,
-                        100,
-                      ),
-                      children: [
-                        const FormSectionHeader(
-                          title: 'Payment Methods',
-                          subtitle:
-                              'Select your default card for quick checkout.',
+                  : ContentWidth(
+                      maxWidth: 480,
+                      child: ListView(
+                        padding: EdgeInsets.fromLTRB(
+                          Sp.page,
+                          PageHeader.heightOf(context) + Sp.x2,
+                          Sp.page,
+                          100,
                         ),
-                        for (var i = 0; i < app.cards.length; i++)
-                          _CardTile(card: app.cards[i], emerald: i.isEven),
-                      ],
+                        children: [
+                          const FormSectionHeader(
+                            title: 'Payment Methods',
+                            subtitle:
+                                'Select your default card for quick checkout.',
+                          ),
+                          for (var i = 0; i < app.cards.length; i++)
+                            _CardTile(card: app.cards[i], emerald: i.isEven),
+                        ],
+                      ),
                     ),
             ),
           ],
@@ -146,25 +149,13 @@ class _CardTile extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: emerald
-                    ? const [Color(0xFF5C1014), Color(0xFF2E0709)]
-                    : const [Color(0xFF2B3137), Color(0xFF14171A)],
+                    ? const [Color(0xFF2A2A30), Color(0xFF111114)]
+                    : const [Color(0xFF6B1418), Color(0xFF2E0709)],
               ),
               boxShadow: Elev.raised,
             ),
             child: Stack(
               children: [
-                Positioned(
-                  right: -30,
-                  top: -40,
-                  width: 160,
-                  height: 160,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.white.withValues(alpha: 0.06),
-                    ),
-                  ),
-                ),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -192,9 +183,10 @@ class _CardTile extends StatelessWidget {
                         Text(
                           card.brand.toUpperCase(),
                           style: urbanist(
-                            18,
-                            weight: FontWeight.w800,
+                            17,
+                            weight: FontWeight.w700,
                             color: fg,
+                            spacing: 1,
                           ),
                         ),
                       ],
@@ -218,7 +210,7 @@ class _CardTile extends StatelessWidget {
                       children: [
                         _Meta(
                           'Card Holder',
-                          card.holder.isEmpty ? '—' : card.holder,
+                          card.holder.isEmpty ? '—' : card.holder.toUpperCase(),
                           fg,
                         ),
                         _Meta('Expires', card.expiry, fg),

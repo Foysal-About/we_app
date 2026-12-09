@@ -37,7 +37,15 @@ class MyApp extends StatelessWidget {
         final mq = MediaQuery.of(context);
         return MediaQuery(
           data: mq.copyWith(textScaler: const TextScaler.linear(appFontScale)),
-          child: AuroraBackground(child: child!),
+          // Cap the app width on desktop/web; phones and tablets use it all.
+          child: AuroraBackground(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1100),
+                child: child!,
+              ),
+            ),
+          ),
         );
       },
       home: const SplashPage(),

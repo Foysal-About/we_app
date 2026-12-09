@@ -32,27 +32,31 @@ class AddressesPage extends StatelessWidget {
                         iconColor: kBrandGreen,
                       ),
                     )
-                  : ListView.separated(
-                      padding: EdgeInsets.fromLTRB(
-                        Sp.page,
-                        PageHeader.heightOf(context) + Sp.x2,
-                        Sp.page,
-                        100,
+                  : ContentWidth(
+                      maxWidth: 640,
+                      child: ListView.separated(
+                        padding: EdgeInsets.fromLTRB(
+                          Sp.page,
+                          PageHeader.heightOf(context) + Sp.x2,
+                          Sp.page,
+                          100,
+                        ),
+                        itemCount: app.addresses.length + 1,
+                        separatorBuilder: (_, _) =>
+                            const SizedBox(height: Sp.x3),
+                        itemBuilder: (_, i) => i == 0
+                            ? const FormSectionHeader(
+                                title: 'Shipping Addresses',
+                                subtitle:
+                                    'Tap any saved address to set it as default.',
+                                bottomSpacing: Sp.x1,
+                              )
+                            : _AddressTile(
+                                address: app.addresses[i - 1],
+                                onEdit: () =>
+                                    _edit(context, app.addresses[i - 1]),
+                              ),
                       ),
-                      itemCount: app.addresses.length + 1,
-                      separatorBuilder: (_, _) => const SizedBox(height: Sp.x3),
-                      itemBuilder: (_, i) => i == 0
-                          ? const FormSectionHeader(
-                              title: 'Shipping Addresses',
-                              subtitle:
-                                  'Tap any saved address to set it as default.',
-                              bottomSpacing: Sp.x1,
-                            )
-                          : _AddressTile(
-                              address: app.addresses[i - 1],
-                              onEdit: () =>
-                                  _edit(context, app.addresses[i - 1]),
-                            ),
                     ),
             ),
           ],
@@ -69,7 +73,7 @@ class AddressesPage extends StatelessWidget {
                 icon: const Icon(Icons.add_rounded),
                 label: Text(
                   'Add address',
-                  style: dm(14, weight: FontWeight.w700, color: Colors.white),
+                  style: dm(15, weight: FontWeight.w600, color: Colors.white),
                 ),
               ),
       ),
@@ -148,11 +152,11 @@ class _AddressTile extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.fromLTRB(Sp.x4, Sp.x4, Sp.x2, Sp.x3),
         decoration: BoxDecoration(
-          color: isDefault ? kSoftGreen.withValues(alpha: 0.45) : kSurface,
-          borderRadius: BorderRadius.circular(Rd.lg),
+          color: kSurface,
+          borderRadius: BorderRadius.circular(Rd.xl),
           border: Border.all(
-            color: isDefault ? kBrandGreen : kBorder,
-            width: isDefault ? 1.8 : 1,
+            color: isDefault ? kInk : kBorder,
+            width: isDefault ? 1.5 : 1,
           ),
           boxShadow: Elev.card,
         ),
@@ -163,7 +167,7 @@ class _AddressTile extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: isDefault ? kSurface : kSurfaceMuted,
+                color: isDefault ? kSoftGreen : kSurfaceMuted,
                 borderRadius: BorderRadius.circular(Rd.md),
               ),
               child: Icon(
@@ -186,7 +190,7 @@ class _AddressTile extends StatelessWidget {
                     children: [
                       Text(
                         address.label,
-                        style: dm(14, weight: FontWeight.w700, color: kInk),
+                        style: dm(15, weight: FontWeight.w600, color: kInk),
                       ),
                       if (isDefault) ...[
                         const SizedBox(width: Sp.x2),
@@ -196,15 +200,15 @@ class _AddressTile extends StatelessWidget {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: kBrandGreen,
+                            color: kSoftGreen,
                             borderRadius: BorderRadius.circular(Rd.pill),
                           ),
                           child: Text(
                             'Default',
                             style: dm(
-                              10,
-                              weight: FontWeight.w700,
-                              color: Colors.white,
+                              11,
+                              weight: FontWeight.w600,
+                              color: kBrandGreen,
                             ),
                           ),
                         ),

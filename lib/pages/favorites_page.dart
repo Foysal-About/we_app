@@ -25,25 +25,27 @@ class FavoritesPage extends StatelessWidget {
                   children: [
                     Text(
                       '${items.length} saved ${items.length == 1 ? 'item' : 'items'}',
-                      style: dm(13, weight: FontWeight.w600, color: kMuted),
+                      style: dm(13, weight: FontWeight.w500, color: kSubtle),
                     ),
                     const Spacer(),
-                    TextButton.icon(
-                      onPressed: () {
-                        for (final p in items) {
-                          app.addToCart(p.id);
-                        }
-                        toast(context, 'Added ${items.length} to your cart');
-                      },
-                      icon: const Icon(
-                        Icons.add_shopping_cart_rounded,
-                        size: 18,
+                    Builder(
+                      builder: (button) => TextButton.icon(
+                        onPressed: () {
+                          for (final p in items) {
+                            app.addToCart(p.id);
+                          }
+                          flyToCart(button, items.first.image);
+                        },
+                        icon: const Icon(
+                          Icons.add_shopping_cart_rounded,
+                          size: 18,
+                        ),
+                        label: Text(
+                          'Add all to cart',
+                          style: dm(13, weight: FontWeight.w700),
+                        ),
+                        style: TextButton.styleFrom(foregroundColor: kInk),
                       ),
-                      label: Text(
-                        'Add all to cart',
-                        style: dm(13, weight: FontWeight.w700),
-                      ),
-                      style: TextButton.styleFrom(foregroundColor: kBuyGreen),
                     ),
                   ],
                 ),
@@ -57,10 +59,11 @@ class FavoritesPage extends StatelessWidget {
                           icon: Icons.favorite_border_rounded,
                           title: 'No favourites yet',
                           message:
-                              'Tap the heart on any product to save it here for quick reordering.',
+                              'Tap the heart on any product to keep it here for quick reordering.',
                           actionLabel: 'Browse products',
                           onAction: () => shellIndex.value = 0,
                           iconColor: kFavorite,
+                          tint: kSoftGreen,
                         ),
                       ),
                     )
@@ -71,7 +74,7 @@ class FavoritesPage extends StatelessWidget {
                           child: FormSectionHeader(
                             title: 'Favourites',
                             subtitle:
-                                'Saved materials ready for quick reordering.',
+                                'Your shortlist of materials, ready to reorder.',
                             horizontalPadding: Sp.page,
                           ),
                         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:we_app/core/app_state.dart';
 import 'package:we_app/core/models.dart';
+import 'package:we_app/core/ssl_payment.dart';
 import 'package:we_app/main.dart';
 import 'package:we_app/pages/auth_page.dart';
 import 'package:we_app/pages/home_page.dart';
@@ -62,8 +63,11 @@ void main() {
     expect(find.text('Select Payment Method'), findsOneWidget);
 
     // Pay on delivery, no address or card required.
+    await tester.ensureVisible(find.text('Cash On Delivery'));
+    await settle();
     await tester.tap(find.text('Cash On Delivery'));
     await settle();
+    await tester.ensureVisible(find.text('Make Payment'));
     await tester.tap(find.text('Make Payment'));
     await settle();
     expect(app.cart, isEmpty);
@@ -97,6 +101,15 @@ void main() {
       app.orders.firstWhere((o) => o.id == order.id).status,
       OrderStatus.cancelled,
     );
+  });
+
+  test('SSLCommerz SDK statuses map to outcomes', () {
+    expect(SslOutcome.fromStatus('VALID').status, SslStatus.paid);
+    expect(SslOutcome.fromStatus('VALIDATED').status, SslStatus.paid);
+    expect(SslOutcome.fromStatus('closed').status, SslStatus.cancelled);
+    expect(SslOutcome.fromStatus('Closed').status, SslStatus.cancelled);
+    expect(SslOutcome.fromStatus('FAILED').status, SslStatus.failed);
+    expect(SslOutcome.fromStatus(null).status, SslStatus.failed);
   });
 
   test('forms accept anything', () {
@@ -148,11 +161,26 @@ void main() {
     await settle();
     expect(find.text('Geo Bag'), findsWidgets);
 
-    // Quick-add Geo Bag from the product card.
+    // Quick-add Geo Bag from the product card; the thumbnail flies to the
+    // cart tab and bumps it on landing.
+    final bumps = cartBump.value;
     await tester.tap(find.byIcon(Icons.add_rounded).first);
     await settle();
     expect(app.cart['geobag'], 1);
+    expect(cartBump.value, bumps + 1);
     await tester.tap(find.text('Cancel'));
+    await settle();
+
+    // Promo button in the bottom bar applies one code to every product, so
+    // prices show a single amount instead of a range.
+    await tester.tap(find.byIcon(Icons.local_offer_outlined));
+    await settle();
+    await tester.tap(find.text('WE500'));
+    await settle();
+    expect(app.promoCode, 'WE500');
+    expect(app.priceText(productById('opc')), '৳530');
+    expect(find.byIcon(Icons.local_offer_rounded), findsOneWidget);
+    app.clearPromo();
     await settle();
 
     // Switch to Favourites & Profile tabs, open Orders, Addresses, Cards.

@@ -7,8 +7,8 @@ import '../core/theme.dart';
 import '../pages/product_detail_page.dart';
 import 'common.dart';
 
-/// Product tile: tinted image stage, discount + favourite overlays, category
-/// tag, title, rating/stock, price and quick-add to cart button.
+/// Product tile: soft tinted image stage with discount + favourite overlays,
+/// then category, name, price per unit and a quick-add button.
 class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product});
   final Product product;
@@ -17,13 +17,13 @@ class ProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = product;
     final onSale = p.oldPrice != null;
-    final priceColor = onSale ? kBuyGreen : kInk;
+    final stage = p.photo ? kSurfaceMuted : p.tint.withValues(alpha: 0.6);
     return Semantics(
       button: true,
       label: '${p.name}, ${app.priceText(p)} per ${p.unit}',
       child: SurfaceCard(
-        radius: Rd.lg,
-        padding: const EdgeInsets.all(Sp.x2),
+        radius: Rd.xl,
+        padding: const EdgeInsets.all(6),
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
             builder: (_) => ProductDetailPage(product: p),
@@ -39,10 +39,8 @@ class ProductCard extends StatelessWidget {
                     child: Container(
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: p.photo
-                            ? kSurfaceMuted
-                            : p.tint.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(Rd.md),
+                        color: stage,
+                        borderRadius: BorderRadius.circular(Rd.lg + 2),
                       ),
                       child: ProductImage.of(
                         p,
@@ -54,52 +52,17 @@ class ProductCard extends StatelessWidget {
                     Positioned(
                       left: Sp.x2,
                       top: Sp.x2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Sp.x2,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: kAccent,
-                          borderRadius: BorderRadius.circular(Rd.pill),
-                          boxShadow: [
-                            BoxShadow(
-                              color: kAccent.withValues(alpha: 0.3),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Text(
-                          '-${p.savingPercent}%',
-                          style: dm(
-                            11,
-                            weight: FontWeight.w800,
-                            color: Colors.white,
-                            tabular: true,
-                          ),
-                        ),
+                      child: _Tag(
+                        '-${p.savingPercent}%',
+                        color: kBrandGreen,
+                        textColor: Colors.white,
                       ),
                     ),
                   if (p.demo)
-                    Positioned(
+                    const Positioned(
                       left: Sp.x2,
                       bottom: Sp.x2,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.92),
-                          borderRadius: BorderRadius.circular(Rd.pill),
-                          border: Border.all(color: kBorder),
-                        ),
-                        child: Text(
-                          'EST.',
-                          style: dm(10, weight: FontWeight.w800, color: kMuted),
-                        ),
-                      ),
+                      child: _Tag('Est. price'),
                     ),
                   Positioned(
                     right: Sp.x1,
@@ -121,26 +84,26 @@ class ProductCard extends StatelessWidget {
                             },
                             child: Padding(
                               padding: const EdgeInsets.all(4),
-                              child: Container(
-                                width: 32,
-                                height: 32,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.94),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: kBorder),
-                                  boxShadow: Elev.card,
-                                ),
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 180),
-                                  transitionBuilder: (c, a) =>
-                                      ScaleTransition(scale: a, child: c),
-                                  child: Icon(
-                                    fav
-                                        ? Icons.favorite_rounded
-                                        : Icons.favorite_border_rounded,
-                                    key: ValueKey(fav),
-                                    size: 17,
-                                    color: fav ? kFavorite : kMuted,
+                              child: GlassPanel(
+                                radius: 17,
+                                blur: 12,
+                                opacity: 0.78,
+                                shadow: false,
+                                child: SizedBox(
+                                  width: 34,
+                                  height: 34,
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 180),
+                                    transitionBuilder: (c, a) =>
+                                        ScaleTransition(scale: a, child: c),
+                                    child: Icon(
+                                      fav
+                                          ? Icons.favorite_rounded
+                                          : Icons.favorite_border_rounded,
+                                      key: ValueKey(fav),
+                                      size: 18,
+                                      color: fav ? kFavorite : kInk,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -150,61 +113,49 @@ class ProductCard extends StatelessWidget {
                       },
                     ),
                   ),
+                  Positioned(
+                    right: Sp.x2,
+                    bottom: Sp.x2,
+                    child: _AddButton(product: p),
+                  ),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Sp.x1,
-                Sp.x2 + 2,
-                Sp.x1,
-                Sp.x1,
-              ),
+              padding: const EdgeInsets.fromLTRB(Sp.x2, Sp.x3, Sp.x1, Sp.x1),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          p.category.toUpperCase(),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppText.sectionHeader(
-                            kSubtle,
-                          ).copyWith(fontSize: 11),
-                        ),
-                      ),
-                      Container(
-                        width: 6,
-                        height: 6,
-                        decoration: const BoxDecoration(
-                          color: kGreen,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'In stock',
-                        style: dm(12, weight: FontWeight.w600, color: kGreen),
-                      ),
-                    ],
+                  Text(
+                    p.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: dm(12, weight: FontWeight.w500, color: kSubtle),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 2),
                   Text(
                     p.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: urbanist(17, weight: FontWeight.w700, color: kInk),
+                    style: urbanist(16, weight: FontWeight.w600, color: kInk),
                   ),
                   const SizedBox(height: Sp.x2),
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (onSale)
+                              Text(
+                                moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
+                                maxLines: 1,
+                                style: dm(11, color: kSubtle, tabular: true)
+                                    .copyWith(
+                                      decoration: TextDecoration.lineThrough,
+                                    ),
+                              ),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
@@ -217,8 +168,8 @@ class ProductCard extends StatelessWidget {
                                     builder: (_, _) => Text(
                                       app.priceText(p),
                                       style: AppText.price(
-                                        20,
-                                        color: priceColor,
+                                        18,
+                                        color: onSale ? kBrandGreen : kInk,
                                       ),
                                     ),
                                   ),
@@ -226,74 +177,15 @@ class ProductCard extends StatelessWidget {
                                     ' /${p.unit}',
                                     style: dm(
                                       12,
-                                      weight: FontWeight.w600,
-                                      color: kMuted,
+                                      weight: FontWeight.w500,
+                                      color: kSubtle,
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            if (onSale)
-                              Text(
-                                moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
-                                style: dm(12, color: kSubtle, tabular: true)
-                                    .copyWith(
-                                      decoration: TextDecoration.lineThrough,
-                                    ),
-                              ),
                           ],
                         ),
-                      ),
-                      const SizedBox(width: Sp.x1),
-                      ListenableBuilder(
-                        listenable: app,
-                        builder: (_, _) {
-                          final inCart = app.cart[p.id] ?? 0;
-                          return Semantics(
-                            button: true,
-                            label: 'Quick add ${p.name} to cart',
-                            child: Tappable(
-                              onTap: () {
-                                app.addToCart(p.id, 1);
-                                toast(context, '${p.name} added to cart');
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                height: 34,
-                                constraints: const BoxConstraints(minWidth: 34),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: inCart > 0 ? 10 : 0,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: inCart > 0
-                                      ? kBrandGreen
-                                      : kSurfaceMuted,
-                                  borderRadius: BorderRadius.circular(Rd.pill),
-                                  border: Border.all(
-                                    color: inCart > 0 ? kBrandGreen : kBorder,
-                                  ),
-                                ),
-                                child: Center(
-                                  child: inCart > 0
-                                      ? Text(
-                                          '$inCart',
-                                          style: dm(
-                                            13,
-                                            weight: FontWeight.w800,
-                                            color: Colors.white,
-                                            tabular: true,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.add_rounded,
-                                          size: 19,
-                                          color: kInk,
-                                        ),
-                                ),
-                              ),
-                            ),
-                          );
-                        },
                       ),
                     ],
                   ),
@@ -307,7 +199,114 @@ class ProductCard extends StatelessWidget {
   }
 }
 
-/// Two-column grid of product cards, used by Home and Favourites.
+/// Clear liquid-glass quick-add button that floats on the product photo,
+/// so the picture shows through it.
+class _AddButton extends StatelessWidget {
+  const _AddButton({required this.product});
+  final Product product;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    return ListenableBuilder(
+      listenable: app,
+      builder: (btnCtx, _) {
+        final inCart = app.cart[p.id] ?? 0;
+        return Semantics(
+          button: true,
+          label: 'Quick add ${p.name} to cart',
+          child: Tappable(
+            pressedScale: 0.88,
+            onTap: () {
+              app.addToCart(p.id, 1);
+              flyToCart(btnCtx, p.image);
+            },
+            // Frosted glass pill: light rim, soft depth.
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(Rd.pill),
+                boxShadow: [
+                  BoxShadow(
+                    color: kInk.withValues(alpha: 0.12),
+                    blurRadius: 10,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: LiquidGlass(
+                radius: 18,
+                blur: 8,
+                opacity: 0.18,
+                shadow: false,
+                child: DecoratedBox(
+                  // Extra top light, like a glass lens.
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.white.withValues(alpha: 0.10),
+                        Colors.transparent,
+                      ],
+                    ),
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    height: 36,
+                    constraints: const BoxConstraints(minWidth: 36),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: inCart > 0 ? 11 : 0,
+                    ),
+                    child: Center(
+                      child: inCart > 0
+                          ? Text(
+                              '$inCart',
+                              style: dm(
+                                13,
+                                weight: FontWeight.w700,
+                                color: kInk,
+                                tabular: true,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.add_rounded,
+                              size: 20,
+                              color: kInk,
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Tag extends StatelessWidget {
+  const _Tag(this.text, {this.color, this.textColor = kMuted});
+  final String text;
+  final Color? color;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: color ?? Colors.white.withValues(alpha: 0.92),
+      borderRadius: BorderRadius.circular(Rd.pill),
+    ),
+    child: Text(
+      text,
+      style: dm(11, weight: FontWeight.w700, color: textColor, tabular: true),
+    ),
+  );
+}
+
+/// Responsive grid of product cards, used by Home and Favourites.
 class ProductGrid extends StatelessWidget {
   const ProductGrid({super.key, required this.items});
   final List<Product> items;
@@ -317,11 +316,12 @@ class ProductGrid extends StatelessWidget {
     return SliverPadding(
       padding: const EdgeInsets.symmetric(horizontal: Sp.page),
       sliver: SliverGrid.builder(
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        // 2 columns on phones, more on tablets.
+        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+          maxCrossAxisExtent: 240,
           crossAxisSpacing: Sp.x3,
           mainAxisSpacing: Sp.x3,
-          childAspectRatio: 0.62,
+          childAspectRatio: 0.64,
         ),
         itemCount: items.length,
         itemBuilder: (_, i) => _Reveal(
