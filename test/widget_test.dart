@@ -80,11 +80,14 @@ void main() {
     app.cart.clear();
     app.addToCart('opc', 2);
     expect(app.applyPromo('nope'), isFalse);
-    expect(app.applyPromo(' welcome10 '), isTrue);
-    expect(app.discountPct, closeTo(0.15, 1e-9));
+    expect(app.applyPromo(' we550 '), isTrue);
+    // opc markup is 500, so WE550 is capped at 500 per unit; a 600 markup
+    // product gets the full 550.
+    expect(app.unitDiscount(productById('opc')), 500);
+    expect(app.unitDiscount(productById('brick3')), 550);
     final order = app.placeOrder(payment: 'Cash On Delivery', address: '')!;
     expect(app.promoCode, isNull); // consumed by the order
-    expect(order.discount, closeTo(1060 * 0.15, 0.001));
+    expect(order.discount, closeTo(1000, 0.001));
 
     expect(app.reorder(order), 1);
     expect(app.cart['opc'], 2);
@@ -226,7 +229,7 @@ void main() {
     // Offers shortcut opens HeroBottomSheet.
     await tester.tap(find.text('Offers'));
     await settle();
-    expect(find.text('Extra 10% Off First Order'), findsOneWidget);
+    expect(find.text('৳500 Off Your Order'), findsOneWidget);
     await tester.tap(find.text('Got it, let’s sign in'));
     await settle();
 

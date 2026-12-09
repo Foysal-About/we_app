@@ -34,6 +34,7 @@ class Product {
     required this.features,
     this.size,
     this.oldPrice,
+    this.markup = 500,
     this.unitOverride,
     this.categoryOverride,
     this.demo = false,
@@ -50,6 +51,9 @@ class Product {
   final String? size;
   final List<String> features;
   final double? oldPrice;
+
+  /// Part of [price] a promo code can take off (BDT 500-600 per unit).
+  final double markup;
   final String? unitOverride;
   final String? categoryOverride;
 
@@ -71,6 +75,12 @@ class Product {
       categoryOverride ??
       (brandId == 'cement' ? 'Cement' : 'Concrete products');
 
+  /// Lowest price a customer can reach (full promo).
+  double get basePrice => price - markup;
+
+  /// Shown instead of one exact price.
+  String get priceRange => moneyRange(basePrice, price);
+
   /// Percent saved when an old price is shown.
   int? get savingPercent => oldPrice == null
       ? null
@@ -82,7 +92,8 @@ const products = <Product>[
     id: 'opc',
     name: 'Tiger Cement OPC',
     brandId: 'cement',
-    price: 530,
+    price: 1030,
+    markup: 500,
     image: 'assets/images/product_opc.png',
     gallery: [
       'assets/images/gallery/opc_side.png',
@@ -103,7 +114,8 @@ const products = <Product>[
     id: 'ppc',
     name: 'Tiger Cement PPC',
     brandId: 'cement',
-    price: 55,
+    price: 605,
+    markup: 550,
     image: 'assets/images/product_ppc.png',
     gallery: [
       'assets/images/gallery/ppc_side.png',
@@ -123,7 +135,8 @@ const products = <Product>[
     id: 'brick3',
     name: '3-Hole Brick',
     brandId: 'concrete',
-    price: 12,
+    price: 612,
+    markup: 600,
     image: 'assets/images/product_brick_3hole.png',
     tint: kPeach,
     size: '240 × 114 × 70 mm',
@@ -137,7 +150,8 @@ const products = <Product>[
     id: 'hollow',
     name: 'Hollow Brick',
     brandId: 'concrete',
-    price: 50,
+    price: 570,
+    markup: 520,
     image: 'assets/images/product_block_hollow.png',
     tint: kPeach,
     features: [
@@ -150,8 +164,9 @@ const products = <Product>[
     id: 'geobag',
     name: 'Geo Bag',
     brandId: 'sjil',
-    price: 530,
-    oldPrice: 600,
+    price: 1110,
+    markup: 580,
+    oldPrice: 1180,
     image: 'assets/images/product_geobag.png',
     tint: kMint,
     unitOverride: 'bag',
@@ -166,8 +181,9 @@ const products = <Product>[
     id: 'padding',
     name: 'Padding',
     brandId: 'sjil',
-    price: 530,
-    oldPrice: 600,
+    price: 1130,
+    markup: 600,
+    oldPrice: 1200,
     image: 'assets/images/product_padding.jpg',
     tint: kMint,
     unitOverride: 'bag',
@@ -186,7 +202,8 @@ const products = <Product>[
     id: 'brick_solid',
     name: 'Solid Brick',
     brandId: 'concrete',
-    price: 14,
+    price: 514,
+    markup: 500,
     image: 'assets/images/product_brick_solid.jpg',
     tint: kPeach,
     size: '240 × 114 × 70 mm',
@@ -202,7 +219,8 @@ const products = <Product>[
     id: 'paver_zigzag',
     name: 'Zig Zag Paver',
     brandId: 'concrete',
-    price: 18,
+    price: 558,
+    markup: 540,
     image: 'assets/images/product_paver_zigzag.jpg',
     tint: kPeach,
     size: '222 × 110 × 60 / 80 mm',
@@ -218,7 +236,8 @@ const products = <Product>[
     id: 'erosion_block',
     name: 'Erosion Control Block',
     brandId: 'concrete',
-    price: 140,
+    price: 700,
+    markup: 560,
     image: 'assets/images/product_erosion_block.jpg',
     tint: kPeach,
     size: '444 × 315 × 100 mm',
@@ -234,7 +253,8 @@ const products = <Product>[
     id: 'kerb_stone',
     name: 'Kerb Stone (K1)',
     brandId: 'concrete',
-    price: 180,
+    price: 780,
+    markup: 600,
     image: 'assets/images/product_kerb_stone.jpg',
     tint: kPeach,
     size: '550 × 380 × 150 mm',
@@ -249,7 +269,8 @@ const products = <Product>[
     id: 'geosheet_200',
     name: 'Geo Sheet 200 GSM',
     brandId: 'sjil',
-    price: 38,
+    price: 558,
+    markup: 520,
     image: 'assets/images/product_geosheet.jpg',
     tint: kMint,
     unitOverride: 'sq m',
@@ -266,7 +287,8 @@ const products = <Product>[
     id: 'geosheet_400',
     name: 'Geo Sheet 400 GSM',
     brandId: 'sjil',
-    price: 65,
+    price: 645,
+    markup: 580,
     image: 'assets/images/product_geotextile_roll.jpg',
     tint: kMint,
     unitOverride: 'sq m',

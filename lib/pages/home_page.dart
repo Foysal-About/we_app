@@ -116,7 +116,7 @@ class _HomePageState extends State<HomePage> {
             Icon(Icons.verified_rounded, size: 48, color: Colors.white),
             SizedBox(height: 6),
             Text(
-              '15% OFF',
+              '৳500 OFF',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -127,14 +127,14 @@ class _HomePageState extends State<HomePage> {
           ],
         ),
       ),
-      title: 'Unlock WELCOME10',
+      title: 'Unlock WE500',
       subtitle:
-          'Save an extra 10% (15% total) across Tiger Cement, Tiger Concrete bricks, and SJIL geosynthetics.',
-      ctaLabel: 'Apply WELCOME10 & Shop',
+          'Save ৳500 per unit across Tiger Cement, Tiger Concrete bricks, and SJIL geosynthetics.',
+      ctaLabel: 'Apply WE500 & Shop',
       onCta: (ctx) {
-        app.applyPromo('WELCOME10');
+        app.applyPromo('WE500');
         Navigator.of(ctx).pop();
-        toast(context, 'WELCOME10 applied to your cart!');
+        toast(context, 'WE500 applied!');
       },
     );
   }
@@ -197,62 +197,94 @@ class _HomePageState extends State<HomePage> {
             ProductGrid(items: results),
         ] else ...[
           SliverToBoxAdapter(
-            child: _PromoCarousel(
-              onViewDeals: () => setState(() {
-                _brand = null;
-                _dealsOnly = true;
-              }),
-              onPromoTap: _openPromoHeroSheet,
-            ),
-          ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(top: Sp.x5, bottom: Sp.x3),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.page),
-                    child: Text('BRANDS', style: AppText.sectionHeader(kMuted)),
-                  ),
-                  const SizedBox(height: Sp.x3),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.page),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < brands.length; i++) ...[
-                          if (i > 0) const SizedBox(width: Sp.x3),
-                          Expanded(
-                            child: _BrandTile(
-                              brand: brands[i],
-                              selected: _brand == i,
-                              onTap: () => setState(() {
-                                _dealsOnly = false;
-                                _brand = _brand == i ? null : i;
-                              }),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Red shade from the top of the screen to the middle of the brand tiles.
+                Positioned(
+                  top: -(pinnedTop + Sp.x3),
+                  left: 0,
+                  right: 0,
+                  bottom: _shadeBottom,
+                  child: const _HeaderShade(),
+                ),
+                Column(
+                  children: [
+                    _PromoCarousel(
+                      onViewDeals: () => setState(() {
+                        _brand = null;
+                        _dealsOnly = true;
+                      }),
+                      onPromoTap: _openPromoHeroSheet,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: Sp.x5, bottom: Sp.x3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Sp.page,
+                            ),
+                            child: Text(
+                              'BRANDS',
+                              style: AppText.sectionHeader(
+                                Colors.white.withValues(alpha: 0.85),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: Sp.x3),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Sp.page,
+                            ),
+                            child: Row(
+                              children: [
+                                for (var i = 0; i < brands.length; i++) ...[
+                                  if (i > 0) const SizedBox(width: Sp.x3),
+                                  Expanded(
+                                    child: _BrandTile(
+                                      brand: brands[i],
+                                      selected: _brand == i,
+                                      onTap: () => setState(() {
+                                        _dealsOnly = false;
+                                        _brand = _brand == i ? null : i;
+                                      }),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: Sp.x5),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: Sp.page,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Expanded(
+                                  child: Text(sectionTitle, style: _label),
+                                ),
+                                Text(
+                                  '${items.length} ${items.length == 1 ? 'product' : 'products'}',
+                                  style: dm(
+                                    13,
+                                    weight: FontWeight.w600,
+                                    color: kMuted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: Sp.x5),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Sp.page),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Expanded(child: Text(sectionTitle, style: _label)),
-                        Text(
-                          '${items.length} ${items.length == 1 ? 'product' : 'products'}',
-                          style: dm(13, weight: FontWeight.w600, color: kMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+              ],
             ),
           ),
           if (items.isEmpty)
@@ -279,16 +311,61 @@ class _HomePageState extends State<HomePage> {
           top: 0,
           left: 0,
           right: 0,
-          child: _PinnedHomeHeader(
-            controller: _query,
-            focus: _focus,
-            searching: searching,
-            onSearch: _focusSearch,
-            onCancel: _cancelSearch,
-            onSubmit: app.addRecentSearch,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _offset,
+            builder: (_, off, _) => _PinnedHomeHeader(
+              solid: searching ? 1 : (off / 80).clamp(0.0, 1.0),
+              controller: _query,
+              focus: _focus,
+              searching: searching,
+              onSearch: _focusSearch,
+              onCancel: _cancelSearch,
+              onSubmit: app.addRecentSearch,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+// Distance from the bottom of the brands block up to the middle of the brand
+// tiles: half a tile + gap + section title row + bottom padding.
+const _shadeBottom = 34 + Sp.x5 + 24 + Sp.x3;
+
+/// Red backdrop with a faint logo watermark behind the header, promo and
+/// the top half of the brand tiles.
+class _HeaderShade extends StatelessWidget {
+  const _HeaderShade();
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [kBuyGreen, kBrandGreen, kGreenLight],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -70,
+              top: 40,
+              width: 320,
+              child: Image.asset(
+                'assets/images/we_logo.png',
+                color: Colors.white.withValues(alpha: 0.14),
+                colorBlendMode: BlendMode.srcIn,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -390,7 +467,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                                       ),
                                     ),
                                     child: Text(
-                                      'PROMO · WELCOME10',
+                                      'PROMO · WE500',
                                       style: dm(
                                         11,
                                         weight: FontWeight.w800,
@@ -401,7 +478,7 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                                   ),
                                   const SizedBox(height: Sp.x2),
                                   Text(
-                                    'Save up to 15%\non your site order',
+                                    'Save ৳500+ per unit\non your site order',
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: urbanist(
@@ -430,11 +507,11 @@ class _PromoCarouselState extends State<_PromoCarousel> {
                             Tappable(
                               onTap: () {
                                 Clipboard.setData(
-                                  const ClipboardData(text: 'WELCOME10'),
+                                  const ClipboardData(text: 'WE500'),
                                 );
                                 toast(
                                   context,
-                                  'WELCOME10 copied — apply in Cart!',
+                                  'WE500 copied — apply on a product page!',
                                 );
                               },
                               child: Container(
@@ -744,12 +821,16 @@ class _BellButton extends StatelessWidget {
             },
             child: GlassCircle(
               size: 38,
-              onDark: false,
+              onDark: true,
               child: Stack(
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  const Icon(CupertinoIcons.bell, size: 18, color: kInk),
+                  const Icon(
+                    CupertinoIcons.bell,
+                    size: 18,
+                    color: Colors.white,
+                  ),
                   if (unread)
                     Positioned(
                       right: -1,
@@ -760,7 +841,7 @@ class _BellButton extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: kFavorite,
                           shape: BoxShape.circle,
-                          border: Border.all(color: kCanvas, width: 1.5),
+                          border: Border.all(color: kBuyGreen, width: 1.5),
                         ),
                       ),
                     ),
@@ -781,6 +862,7 @@ class _PinnedHomeHeader extends StatelessWidget {
     required this.controller,
     required this.focus,
     required this.searching,
+    required this.solid,
     required this.onSearch,
     required this.onCancel,
     required this.onSubmit,
@@ -789,6 +871,9 @@ class _PinnedHomeHeader extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focus;
   final bool searching;
+
+  /// 0 = transparent over the red shade, 1 = solid red (scrolled / searching).
+  final double solid;
   final VoidCallback onSearch;
   final VoidCallback onCancel;
   final ValueChanged<String> onSubmit;
@@ -806,6 +891,7 @@ class _PinnedHomeHeader extends StatelessWidget {
         final name = app.name.isNotEmpty ? app.name : 'Guest';
         return ClipRect(
           child: Container(
+            color: kBrandGreen.withValues(alpha: solid),
             padding: EdgeInsets.fromLTRB(Sp.page, top + 6, Sp.page, 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -827,9 +913,11 @@ class _PinnedHomeHeader extends StatelessWidget {
                                   height: 32,
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: kInk.withValues(alpha: 0.14),
+                                    color: Colors.white.withValues(alpha: 0.14),
                                     border: Border.all(
-                                      color: kInk.withValues(alpha: 0.25),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.25,
+                                      ),
                                     ),
                                   ),
                                   alignment: Alignment.center,
@@ -838,7 +926,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                                     style: urbanist(
                                       14,
                                       weight: FontWeight.w800,
-                                      color: kInk,
+                                      color: Colors.white,
                                     ),
                                   ),
                                 ),
@@ -854,7 +942,9 @@ class _PinnedHomeHeader extends StatelessWidget {
                                         style: dm(
                                           13,
                                           weight: FontWeight.w500,
-                                          color: kInk.withValues(alpha: 0.82),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.82,
+                                          ),
                                           height: 1.15,
                                         ),
                                       ),
@@ -865,7 +955,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                                         style: urbanist(
                                           16,
                                           weight: FontWeight.w600,
-                                          color: kInk,
+                                          color: Colors.white,
                                           height: 1.18,
                                         ),
                                       ),
@@ -880,11 +970,11 @@ class _PinnedHomeHeader extends StatelessWidget {
                                     onTap: onSearch,
                                     child: const GlassCircle(
                                       size: 38,
-                                      onDark: false,
+                                      onDark: true,
                                       child: Icon(
                                         Icons.search_rounded,
                                         size: 18,
-                                        color: kInk,
+                                        color: Colors.white,
                                       ),
                                     ),
                                   ),
@@ -907,12 +997,12 @@ class _PinnedHomeHeader extends StatelessWidget {
                             right: Sp.x1,
                           ),
                           decoration: BoxDecoration(
-                            color: kInk.withValues(
+                            color: Colors.white.withValues(
                               alpha: searching ? 0.16 : 0.11,
                             ),
                             borderRadius: BorderRadius.circular(Rd.pill),
                             border: Border.all(
-                              color: kInk.withValues(
+                              color: Colors.white.withValues(
                                 alpha: searching ? 0.34 : 0.19,
                               ),
                             ),
@@ -922,7 +1012,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                               Icon(
                                 Icons.search_rounded,
                                 size: 19,
-                                color: kInk.withValues(alpha: 0.85),
+                                color: Colors.white.withValues(alpha: 0.85),
                               ),
                               const SizedBox(width: Sp.x2 + 2),
                               Expanded(
@@ -932,17 +1022,19 @@ class _PinnedHomeHeader extends StatelessWidget {
                                   autofocus: true,
                                   textInputAction: TextInputAction.search,
                                   onSubmitted: onSubmit,
-                                  cursorColor: kInk,
+                                  cursorColor: Colors.white,
                                   style: dm(
                                     14,
                                     weight: FontWeight.w500,
-                                    color: kInk,
+                                    color: Colors.white,
                                   ),
                                   decoration: InputDecoration.collapsed(
                                     hintText: 'Search cement, bricks, pavers…',
                                     hintStyle: dm(
                                       14,
-                                      color: kInk.withValues(alpha: 0.58),
+                                      color: Colors.white.withValues(
+                                        alpha: 0.58,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -964,7 +1056,9 @@ class _PinnedHomeHeader extends StatelessWidget {
                                         icon: Icon(
                                           Icons.cancel_rounded,
                                           size: 18,
-                                          color: kInk.withValues(alpha: 0.72),
+                                          color: Colors.white.withValues(
+                                            alpha: 0.72,
+                                          ),
                                         ),
                                       ),
                               ),
@@ -984,7 +1078,7 @@ class _PinnedHomeHeader extends StatelessWidget {
                                   style: dm(
                                     14,
                                     weight: FontWeight.w700,
-                                    color: kInk,
+                                    color: Colors.white,
                                   ),
                                 ),
                               )

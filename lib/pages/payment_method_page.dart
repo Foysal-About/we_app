@@ -264,7 +264,7 @@ class _PaymentMethodPageState extends State<PaymentMethodPage> {
                                     fit: BoxFit.scaleDown,
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      money(app.total),
+                                      app.totalText,
                                       style: urbanist(
                                         20,
                                         weight: FontWeight.w800,

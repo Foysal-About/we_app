@@ -436,10 +436,7 @@ class _IllustrationState extends State<_Illustration>
       Positioned(
         bottom: 48,
         left: 0,
-        child: _float(
-          0.7,
-          _chip(Icons.local_offer_rounded, 'WELCOME10', kAccent),
-        ),
+        child: _float(0.7, _chip(Icons.local_offer_rounded, 'WE500', kAccent)),
       ),
     ],
   );

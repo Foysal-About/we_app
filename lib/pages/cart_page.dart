@@ -35,7 +35,9 @@ class _CartPageState extends State<CartPage> {
     FocusScope.of(context).unfocus();
     toast(
       context,
-      ok ? 'Promo code applied' : 'That code is not recognised. Try WELCOME10.',
+      ok
+          ? 'Promo code applied'
+          : 'That code is not recognised. Try WE500, WE550 or WE600.',
     );
   }
 
@@ -104,7 +106,7 @@ class _CartPageState extends State<CartPage> {
                             _CountRow(count: app.cartCount),
                             if (app.discount > 0) ...[
                               const SizedBox(height: Sp.x3),
-                              _SavingBanner(amount: app.discount),
+                              const _SavingBanner(),
                             ],
                             const SizedBox(height: Sp.x3),
                             for (final e in items)
@@ -184,7 +186,7 @@ class _CartPageState extends State<CartPage> {
                                           fit: BoxFit.scaleDown,
                                           alignment: Alignment.centerLeft,
                                           child: Text(
-                                            money(app.total),
+                                            app.totalText,
                                             style: urbanist(
                                               20,
                                               weight: FontWeight.w800,
@@ -241,8 +243,7 @@ class _CountRow extends StatelessWidget {
 }
 
 class _SavingBanner extends StatelessWidget {
-  const _SavingBanner({required this.amount});
-  final double amount;
+  const _SavingBanner();
 
   @override
   Widget build(BuildContext context) => Container(
@@ -261,11 +262,11 @@ class _SavingBanner extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: 'You are saving ',
+                  text: 'You are saving with ',
                   style: dm(13, weight: FontWeight.w500, color: kBuyGreen),
                 ),
                 TextSpan(
-                  text: money(amount),
+                  text: app.promoCode ?? '',
                   style: dm(
                     13,
                     weight: FontWeight.w800,
@@ -359,7 +360,7 @@ class _CartCard extends StatelessWidget {
                 Text(brand, style: dm(12, color: kMuted)),
                 const SizedBox(height: 2),
                 Text(
-                  '${moneyCompact(product.price)} / ${product.unit}',
+                  '${app.priceText(product, 1, true)} / ${product.unit}',
                   style: dm(
                     12,
                     weight: FontWeight.w700,
@@ -376,7 +377,7 @@ class _CartCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      money(product.price * qty),
+                      app.priceText(product, qty, true),
                       style: urbanist(
                         17,
                         weight: FontWeight.w800,
@@ -522,7 +523,7 @@ class _PromoCard extends StatelessWidget {
               child: Wrap(
                 spacing: Sp.x2,
                 children: [
-                  for (final c in const ['WELCOME10', 'BUILD5'])
+                  for (final c in const ['WE500', 'WE550', 'WE600'])
                     GestureDetector(
                       onTap: () => onQuickApply(c),
                       child: Container(
@@ -570,10 +571,10 @@ class _Summary extends StatelessWidget {
             style: urbanist(18, weight: FontWeight.w800, color: kInk),
           ),
           const SizedBox(height: Sp.x3),
-          _Line('Subtotal', money(app.subtotal)),
+          _Line('Subtotal', app.subtotalText),
           if (app.discount > 0)
             _Line(
-              'Discount (${(app.discountPct * 100).round()}%)',
+              'Promo ${app.promoCode}',
               '-${money(app.discount)}',
               color: kBuyGreen,
             ),
@@ -591,7 +592,7 @@ class _Summary extends StatelessWidget {
                 style: dm(16, weight: FontWeight.w700, color: kInk),
               ),
               Text(
-                money(app.total),
+                app.totalText,
                 style: urbanist(
                   22,
                   weight: FontWeight.w800,

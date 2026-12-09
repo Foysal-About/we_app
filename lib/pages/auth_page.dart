@@ -161,9 +161,9 @@ class _AuthPageState extends State<AuthPage>
         ),
         child: const Icon(Icons.local_offer_rounded, size: 64, color: kAccent),
       ),
-      title: 'Extra 10% Off First Order',
+      title: '৳500 Off Your Order',
       subtitle:
-          'Log in and enter code WELCOME10 in your cart for instant savings on cement, bricks, and geosynthetics.',
+          'Log in and enter code WE500 on a product page for instant savings on cement, bricks, and geosynthetics.',
       ctaLabel: 'Got it, let’s sign in',
       onCta: (ctx) => Navigator.of(ctx).pop(),
     );

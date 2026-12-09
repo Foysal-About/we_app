@@ -19,8 +19,8 @@ class NotificationsPage extends StatelessWidget {
               const _Note(
                 icon: Icons.local_offer_outlined,
                 color: kWarning,
-                title: 'Extra 10% off',
-                body: 'Use code WELCOME10 at checkout on your next order.',
+                title: '৳500 off your order',
+                body: 'Use code WE500 on a product page on your next order.',
                 when: 'Offer',
               ),
             if (app.notifyOrders)

@@ -21,6 +21,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   int _idx = 0;
   final _pages = PageController();
   final _scroll = ScrollController();
+  final _promo = TextEditingController();
+
+  void _applyPromo() {
+    final ok = app.applyPromo(_promo.text);
+    _promo.clear();
+    FocusScope.of(context).unfocus();
+    toast(context, ok ? 'Promo code applied' : 'That code is not recognised.');
+  }
 
   void _addToCart() {
     app.addToCart(_p.id, _qty);
@@ -103,13 +111,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void dispose() {
     _pages.dispose();
     _scroll.dispose();
+    _promo.dispose();
     super.dispose();
   }
-
-  String _brandName(Product p) => brands
-      .firstWhere((b) => b.id == p.brandId)
-      .title
-      .replaceAll(' Products', '');
 
   @override
   Widget build(BuildContext context) {
@@ -356,7 +360,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   // ----------------------------------------------------------------- panel
 
   Widget _panel(Product p, List<Review> reviews, double avg, double bottom) {
-    final saving = p.oldPrice == null ? null : (p.oldPrice! - p.price);
+    final disc = app.unitDiscount(p);
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(Sp.page, Sp.x6, Sp.page, 128 + bottom),
@@ -408,10 +412,12 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           Text(
-                            money(p.price),
+                            app.priceText(p),
                             style: AppText.price(
                               26,
-                              color: p.oldPrice != null ? kBuyGreen : kInk,
+                              color: p.oldPrice != null || disc > 0
+                                  ? kBuyGreen
+                                  : kInk,
                             ),
                           ),
                           Padding(
@@ -427,12 +433,36 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           ),
                         ],
                       ),
-                      if (p.oldPrice != null) ...[
+                      if (disc > 0) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: kSoftGreen,
+                                borderRadius: BorderRadius.circular(Rd.pill),
+                              ),
+                              child: Text(
+                                '${app.promoCode} applied',
+                                style: dm(
+                                  11,
+                                  weight: FontWeight.w800,
+                                  color: kBuyGreen,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ] else if (p.oldPrice != null) ...[
                         const SizedBox(height: 4),
                         Row(
                           children: [
                             Text(
-                              money(p.oldPrice!),
+                              moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
                               style: dm(13, color: kSubtle, tabular: true)
                                   .copyWith(
                                     decoration: TextDecoration.lineThrough,
@@ -449,7 +479,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                 borderRadius: BorderRadius.circular(Rd.pill),
                               ),
                               child: Text(
-                                'Save ${moneyCompact(saving!)}',
+                                'Save ${p.savingPercent}%',
                                 style: dm(
                                   11,
                                   weight: FontWeight.w800,
@@ -469,7 +499,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     children: [
                       Text('Subtotal', style: dm(11, color: kMuted)),
                       Text(
-                        moneyCompact(p.price * _qty),
+                        app.priceText(p, _qty),
                         style: urbanist(
                           18,
                           weight: FontWeight.w800,
@@ -497,6 +527,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               ],
             ),
           ],
+          const SizedBox(height: Sp.x3),
+          _promoField(),
           const SizedBox(height: Sp.x4),
           _deliveryCard(),
           const SizedBox(height: Sp.x6),
@@ -527,31 +559,64 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 ],
               ),
             ),
-          const SizedBox(height: Sp.x5),
-          _title('Specifications'),
-          LayoutBuilder(
-            builder: (context, c) {
-              final w = (c.maxWidth - Sp.x3) / 2;
-              final specs = <(IconData, String, String)>[
-                (Icons.business_outlined, 'Brand', _brandName(p)),
-                (Icons.category_outlined, 'Category', p.category),
-                if (p.size != null) (Icons.straighten_rounded, 'Size', p.size!),
-                (Icons.inventory_2_outlined, 'Sold per', p.unit),
-              ];
-              return Wrap(
-                spacing: Sp.x3,
-                runSpacing: Sp.x3,
-                children: [
-                  for (final s in specs)
-                    _Spec(width: w, icon: s.$1, label: s.$2, value: s.$3),
-                ],
-              );
-            },
-          ),
           const SizedBox(height: Sp.x6),
           _reviews(p, reviews, avg),
         ],
       ),
+    );
+  }
+
+  Widget _promoField() {
+    if (app.promoCode != null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: Sp.x4, vertical: Sp.x2),
+        decoration: BoxDecoration(
+          color: kSoftGreen.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(Rd.lg),
+          border: Border.all(color: kBrandGreen.withValues(alpha: 0.2)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.local_offer_rounded, size: 18, color: kBuyGreen),
+            const SizedBox(width: Sp.x2),
+            Expanded(
+              child: Text(
+                '${app.promoCode} applied',
+                style: dm(14, weight: FontWeight.w700, color: kBuyGreen),
+              ),
+            ),
+            TextButton(
+              onPressed: app.clearPromo,
+              child: Text(
+                'Remove',
+                style: dm(13, weight: FontWeight.w700, color: kBuyGreen),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _promo,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _applyPromo(),
+            decoration: InputDecoration(
+              hintText: 'Promo code',
+              isDense: true,
+              prefixIcon: const Icon(Icons.local_offer_outlined, size: 18),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(Rd.lg),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Sp.x2),
+        FilledButton(onPressed: _applyPromo, child: const Text('Apply')),
+      ],
     );
   }
 
@@ -738,7 +803,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                           borderRadius: BorderRadius.circular(Rd.pill),
                         ),
                         child: Text(
-                          moneyCompact(p.price * _qty),
+                          app.priceText(p, _qty),
                           style: dm(
                             12,
                             weight: FontWeight.w800,
@@ -831,49 +896,6 @@ class _GlassButton extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Spec extends StatelessWidget {
-  const _Spec({
-    required this.width,
-    required this.icon,
-    required this.label,
-    required this.value,
-  });
-  final double width;
-  final IconData icon;
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    padding: const EdgeInsets.all(Sp.x3 + 2),
-    decoration: BoxDecoration(
-      color: kSurfaceMuted,
-      borderRadius: BorderRadius.circular(Rd.lg),
-      border: Border.all(color: kBorder),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(icon, size: 15, color: kMuted),
-            const SizedBox(width: 5),
-            Text(label, style: dm(12, color: kMuted)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: dm(14, weight: FontWeight.w700, color: kInk),
-        ),
-      ],
-    ),
-  );
 }
 
 class _QtyPill extends StatelessWidget {

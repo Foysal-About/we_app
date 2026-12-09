@@ -105,6 +105,17 @@ String deliveryEta([int days = 5]) {
 
 String money(double v) => '$kTaka${v.toStringAsFixed(2)}';
 
+/// A price shown as a range ("৳530–1,030"); one value when both ends match.
+String moneyRange(double lo, double hi) {
+  String n(double v) => v.round().toString().replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  return lo.round() == hi.round()
+      ? '$kTaka${n(lo)}'
+      : '$kTaka${n(lo)}–${n(hi)}';
+}
+
 /// Formats currency cleanly without trailing `.00` for whole numbers.
 String moneyCompact(double v) =>
     v % 1 == 0 ? '$kTaka${v.toStringAsFixed(0)}' : money(v);

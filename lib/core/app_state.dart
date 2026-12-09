@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import 'models.dart';
+import 'theme.dart' show money, moneyCompact, moneyRange;
 
 /// In-memory app state shared by every page (demo data, no backend).
 class AppState extends ChangeNotifier {
@@ -21,7 +22,7 @@ class AppState extends ChangeNotifier {
   String? defaultCardId;
 
   String? promoCode;
-  double promoPct = 0;
+  double promoAmount = 0; // BDT off per unit (capped by Product.markup)
   bool notificationsSeen = false;
   final List<String> recentSearches = [];
 
@@ -80,7 +81,7 @@ class AppState extends ChangeNotifier {
     reviews.clear();
     recentSearches.clear();
     promoCode = null;
-    promoPct = 0;
+    promoAmount = 0;
     notificationsSeen = false;
     defaultAddressId = null;
     defaultCardId = null;
@@ -117,23 +118,44 @@ class AppState extends ChangeNotifier {
     0.0,
     (sum, e) => sum + productById(e.key).price * e.value,
   );
-  double get discountPct => 0.05 + promoPct;
-  double get discount => subtotal * discountPct;
 
-  /// Known promo codes (demo). Returns false when the code is not recognised.
+  /// Dummy promo codes: BDT off per unit.
+  static const promoCodes = {'WE500': 500.0, 'WE550': 550.0, 'WE600': 600.0};
+
+  /// Promo discount per unit of [p]; never more than the product's markup.
+  double unitDiscount(Product p) =>
+      promoCode == null ? 0 : (promoAmount < p.markup ? promoAmount : p.markup);
+
+  double get discount => cart.entries.fold(
+    0.0,
+    (sum, e) => sum + unitDiscount(productById(e.key)) * e.value,
+  );
+
+  /// Cart and payment show one exact amount: the max price without a promo,
+  /// the discounted price with one.
+  String get subtotalText => money(subtotal);
+  String get totalText => money(total);
+
+  /// Browsing shows a range until a promo code is applied. [exact] (cart)
+  /// always shows one amount: the max price when there is no promo.
+  String priceText(Product p, [int qty = 1, bool exact = false]) =>
+      promoCode == null && !exact
+      ? moneyRange(p.basePrice * qty, p.price * qty)
+      : moneyCompact((p.price - unitDiscount(p)) * qty);
+
+  /// Returns false when the code is not recognised.
   bool applyPromo(String code) {
     final c = code.trim().toUpperCase();
-    const codes = {'WELCOME10': 0.10, 'BUILD5': 0.05};
-    if (!codes.containsKey(c)) return false;
+    if (!promoCodes.containsKey(c)) return false;
     promoCode = c;
-    promoPct = codes[c]!;
+    promoAmount = promoCodes[c]!;
     notifyListeners();
     return true;
   }
 
   void clearPromo() {
     promoCode = null;
-    promoPct = 0;
+    promoAmount = 0;
     notifyListeners();
   }
 
@@ -303,7 +325,7 @@ class AppState extends ChangeNotifier {
     orders.insert(0, order);
     cart.clear();
     promoCode = null;
-    promoPct = 0;
+    promoAmount = 0;
     notificationsSeen = false;
     notifyListeners();
     return order;

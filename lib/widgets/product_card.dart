@@ -20,7 +20,7 @@ class ProductCard extends StatelessWidget {
     final priceColor = onSale ? kBuyGreen : kInk;
     return Semantics(
       button: true,
-      label: '${p.name}, ${money(p.price)} per ${p.unit}',
+      label: '${p.name}, ${app.priceText(p)} per ${p.unit}',
       child: SurfaceCard(
         radius: Rd.lg,
         padding: const EdgeInsets.all(Sp.x2),
@@ -212,9 +212,15 @@ class ProductCard extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.baseline,
                                 textBaseline: TextBaseline.alphabetic,
                                 children: [
-                                  Text(
-                                    moneyCompact(p.price),
-                                    style: AppText.price(20, color: priceColor),
+                                  ListenableBuilder(
+                                    listenable: app,
+                                    builder: (_, _) => Text(
+                                      app.priceText(p),
+                                      style: AppText.price(
+                                        20,
+                                        color: priceColor,
+                                      ),
+                                    ),
                                   ),
                                   Text(
                                     ' /${p.unit}',
@@ -229,7 +235,7 @@ class ProductCard extends StatelessWidget {
                             ),
                             if (onSale)
                               Text(
-                                moneyCompact(p.oldPrice!),
+                                moneyRange(p.oldPrice! - p.markup, p.oldPrice!),
                                 style: dm(12, color: kSubtle, tabular: true)
                                     .copyWith(
                                       decoration: TextDecoration.lineThrough,
