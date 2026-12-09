@@ -125,7 +125,7 @@ class AppState extends ChangeNotifier {
         ? name.trim()
         : email.split('@').first;
     this.name = base.isEmpty
-        ? 'Guest'
+        ? 'Foysal'
         : base[0].toUpperCase() + base.substring(1);
     notifyListeners();
   }

@@ -51,7 +51,17 @@ class _AuthPageState extends State<AuthPage>
   }
 
   void _submit() {
-    app.signIn(email: _email.text.trim(), name: _isLogin ? null : _name.text);
+    if (_isLogin &&
+        (_email.text.trim() != 'admin1' || _password.text != '1')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wrong ID or password')),
+      );
+      return;
+    }
+    app.signIn(
+      email: _email.text.trim(),
+      name: _isLogin ? 'Foysal' : _name.text,
+    );
     Navigator.of(
       context,
     ).pushReplacement(MaterialPageRoute(builder: (_) => const ShellPage()));
@@ -61,7 +71,7 @@ class _AuthPageState extends State<AuthPage>
     HapticFeedback.mediumImpact();
     app.signIn(
       email: _email.text.trim(),
-      name: _email.text.trim().isEmpty ? 'Guest' : null,
+      name: _email.text.trim().isEmpty ? 'Foysal' : null,
     );
     Navigator.of(
       context,

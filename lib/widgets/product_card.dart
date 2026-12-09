@@ -113,11 +113,6 @@ class ProductCard extends StatelessWidget {
                       },
                     ),
                   ),
-                  Positioned(
-                    right: Sp.x2,
-                    bottom: Sp.x2,
-                    child: _AddButton(product: p),
-                  ),
                 ],
               ),
             ),
@@ -168,13 +163,13 @@ class ProductCard extends StatelessWidget {
                                     builder: (_, _) => Text(
                                       app.priceText(p),
                                       style: AppText.price(
-                                        18,
+                                        17,
                                         color: onSale ? kBrandGreen : kInk,
                                       ),
                                     ),
                                   ),
                                   Text(
-                                    ' /${p.unit}',
+                                    '/${p.unit}',
                                     style: dm(
                                       12,
                                       weight: FontWeight.w500,
@@ -187,6 +182,8 @@ class ProductCard extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(width: Sp.x1),
+                      _AddButton(product: p),
                     ],
                   ),
                 ],
@@ -221,62 +218,28 @@ class _AddButton extends StatelessWidget {
               app.addToCart(p.id, 1);
               flyToCart(btnCtx, p.image);
             },
-            // Frosted glass pill: light rim, soft depth.
-            child: Container(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              height: 36,
+              constraints: const BoxConstraints(minWidth: 36),
+              padding: EdgeInsets.symmetric(horizontal: inCart > 0 ? 11 : 0),
               decoration: BoxDecoration(
+                color: kSurfaceMuted,
                 borderRadius: BorderRadius.circular(Rd.pill),
-                boxShadow: [
-                  BoxShadow(
-                    color: kInk.withValues(alpha: 0.12),
-                    blurRadius: 10,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
               ),
-              child: LiquidGlass(
-                radius: 18,
-                blur: 8,
-                opacity: 0.18,
-                shadow: false,
-                child: DecoratedBox(
-                  // Extra top light, like a glass lens.
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.white.withValues(alpha: 0.10),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    height: 36,
-                    constraints: const BoxConstraints(minWidth: 36),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: inCart > 0 ? 11 : 0,
-                    ),
-                    child: Center(
-                      child: inCart > 0
-                          ? Text(
-                              '$inCart',
-                              style: dm(
-                                13,
-                                weight: FontWeight.w700,
-                                color: kInk,
-                                tabular: true,
-                              ),
-                            )
-                          : const Icon(
-                              Icons.add_rounded,
-                              size: 20,
-                              color: kInk,
-                            ),
-                    ),
-                  ),
-                ),
+              child: Center(
+                child: inCart > 0
+                    ? Text(
+                        '$inCart',
+                        style: dm(
+                          13,
+                          weight: FontWeight.w700,
+                          color: kInk,
+                          tabular: true,
+                        ),
+                      )
+                    : const Icon(Icons.add_rounded, size: 20, color: kInk),
               ),
             ),
           ),
